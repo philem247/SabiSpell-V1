@@ -16,6 +16,8 @@ describe('index.css accessibility base', () => {
       /--color-danger-text:\s*#b3261e/,
       /--color-streak:\s*#b35a0a/,
       /--color-danger-50:\s*#fdecea/,
+      /--color-streak-50:\s*#fff7ed/,
+      /--color-success-50:\s*#e3f4ea/,
     ]) {
       expect(css).toMatch(token);
     }
