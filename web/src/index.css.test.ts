@@ -29,6 +29,7 @@ describe('index.css accessibility base', () => {
     expect(css).toContain('0 0 0 2px #fff');
     expect(css).toContain('@media (forced-colors: active)');
     expect(css).toContain('3px solid CanvasText');
+    expect(css).toMatch(/scrollbar-gutter:\s*stable/);
   });
 
   it('handles reduced motion from the OS and from the in-app flag', () => {

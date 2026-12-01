@@ -52,6 +52,7 @@ html {
   font-size: 100%;
   /* Keeps focused elements clear of the sticky bottom nav (WCAG 2.4.11). */
   scroll-padding-bottom: 6rem;
+  scrollbar-gutter: stable;
 }
 
 /* Focus ring: 2px white inner, 3px ink outer, 2px offset. Follows the element radius. */
