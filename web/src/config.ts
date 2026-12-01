@@ -41,5 +41,5 @@ export const Config = {
   DAILY_CHALLENGE_MULTIPLIER: 1.5,
   REWARD_MULTIPLIER_CAP: 2.5,
 
-  STORAGE_KEYS: { PROFILE: 'sabispell:profile' },
+  STORAGE_KEYS: { PROFILE: 'sabispell:profile', SETTINGS: 'sabispell:settings' },
 } as const;
