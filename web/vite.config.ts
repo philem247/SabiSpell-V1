@@ -26,5 +26,5 @@ export default defineConfig({
       },
     }),
   ],
-  test: { environment: 'jsdom', setupFiles: ['./src/test-setup.ts'], css: { include: [/index\.css/] } },
+  test: { environment: 'jsdom', pool: 'vmThreads', setupFiles: ['./src/test-setup.ts'], css: { include: [/index\.css/] } },
 });
