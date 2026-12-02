@@ -55,11 +55,10 @@ html {
   scrollbar-gutter: stable;
 }
 
-/* Focus ring: 2px white inner, 3px ink outer, 2px offset. Follows the element radius. */
+/* Focus ring: 3px ink outline, 2px offset (the gap shows the light page, acting as the white inner ring). Follows the element radius. Deliberately no box-shadow: it would override component shadows such as the chunky button edge. */
 :focus-visible {
   outline: 3px solid var(--color-ink);
   outline-offset: 2px;
-  box-shadow: 0 0 0 2px #fff;
 }
 
 @media (forced-colors: active) {

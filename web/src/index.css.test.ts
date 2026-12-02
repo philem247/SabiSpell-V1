@@ -26,7 +26,11 @@ describe('index.css accessibility base', () => {
   it('has a global focus ring with a forced-colors fallback', () => {
     expect(css).toContain(':focus-visible');
     expect(css).toContain('3px solid var(--color-ink)');
-    expect(css).toContain('0 0 0 2px #fff');
+    // The global focus rule must not set box-shadow, or it overrides component shadows (chunky button edge).
+    const focusRule = css.match(/:focus-visible\s*\{[^}]*\}/)?.[0] ?? '';
+    expect(focusRule).toMatch(/outline/);
+    expect(focusRule).toMatch(/3px/);
+    expect(focusRule).not.toMatch(/box-shadow/);
     expect(css).toContain('@media (forced-colors: active)');
     expect(css).toContain('3px solid CanvasText');
     expect(css).toMatch(/scrollbar-gutter:\s*stable/);
