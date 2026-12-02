@@ -1,0 +1,119 @@
+import { act, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { useProfileStore } from '../store/profileStore';
+import { useSettingsStore } from '../store/settingsStore';
+import AppRoutes from './AppRoutes';
+
+function renderAt(path: string) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppRoutes />
+    </MemoryRouter>,
+  );
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  useProfileStore.getState().reset(0);
+  useProfileStore.setState({ hasOnboarded: true });
+});
+
+describe('Shell', () => {
+  it('has header, navigation, main and a live region', () => {
+    renderAt('/collections');
+    expect(screen.getByRole('banner')).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument();
+    expect(screen.getByRole('main')).toBeInTheDocument();
+    expect(screen.getAllByRole('status')).toHaveLength(2);
+    expect(document.getElementById('result-status')).toHaveAttribute('role', 'status');
+  });
+
+  it('nav has Home, Collections, Profile and marks the current page', () => {
+    renderAt('/collections');
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    const links = within(nav).getAllByRole('link');
+    expect(links.map((l) => l.textContent)).toEqual(['Home', 'Collections', 'Profile']);
+    expect(within(nav).getByRole('link', { name: 'Collections' })).toHaveAttribute('aria-current', 'page');
+    expect(within(nav).getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current');
+  });
+
+  it('nav items meet the 44px target', () => {
+    renderAt('/profile');
+    for (const link of within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('link')) {
+      expect(link.className).toContain('min-h-14');
+    }
+  });
+
+  it('puts the header before the nav before main in DOM order', () => {
+    renderAt('/profile');
+    const header = screen.getByRole('banner');
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    const main = screen.getByRole('main');
+    expect(header.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(nav.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('Help opens a dialog; Esc closes it and returns focus to Help', async () => {
+    const user = userEvent.setup();
+    renderAt('/dashboard');
+    const help = screen.getByRole('button', { name: 'Help' });
+    await user.click(help);
+    expect(screen.getByRole('dialog', { name: 'How to play' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(help).toHaveFocus();
+  });
+
+  it('applies page-tint gutters from tablet width up', () => {
+    const { container } = renderAt('/dashboard');
+    expect(container.firstElementChild!.className).toContain('md:bg-page-tint');
+  });
+
+  it('Help copy uses Skill level and Got it is the only action', async () => {
+    const user = userEvent.setup();
+    renderAt('/dashboard');
+    await user.click(screen.getByRole('button', { name: 'Help' }));
+    const dlg = screen.getByRole('dialog', { name: 'How to play' });
+    expect(within(dlg).getAllByRole('button').map((b) => b.textContent)).toEqual(['Got it']);
+    expect(dlg.textContent).not.toMatch(/SSR/);
+    await user.click(within(dlg).getByRole('button', { name: 'Got it' }));
+    expect(screen.getByRole('button', { name: 'Help' })).toHaveFocus();
+  });
+
+  it('mirrors the reduce-motion setting onto <html>', () => {
+    useSettingsStore.setState({ reduceMotion: false });
+    renderAt('/dashboard');
+    expect(document.documentElement.dataset.reduceMotion).toBe('false');
+    act(() => useSettingsStore.setState({ reduceMotion: true }));
+    expect(document.documentElement.dataset.reduceMotion).toBe('true');
+  });
+
+  it('hides the nav before onboarding but keeps header, Help and status regions', () => {
+    useProfileStore.setState({ hasOnboarded: false });
+    for (const path of ['/onboarding', '/placement']) {
+      const { unmount } = renderAt(path);
+      expect(screen.queryByRole('navigation')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Help' })).toBeInTheDocument();
+      expect(screen.getAllByRole('status')).toHaveLength(2);
+      expect(screen.getByRole('banner').className).not.toContain('lg:col-span-2');
+      expect(screen.getByRole('main').className).not.toContain('lg:col-start-2');
+      expect(screen.getByRole('banner').parentElement!.className).not.toContain('14rem');
+      unmount();
+    }
+  });
+
+  it('shows the nav when onboarded', () => {
+    renderAt('/dashboard');
+    expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument();
+  });
+
+  it('returns focus to Help after Got it', async () => {
+    const user = userEvent.setup();
+    renderAt('/dashboard');
+    await user.click(screen.getByRole('button', { name: 'Help' }));
+    await user.click(screen.getByRole('button', { name: 'Got it' }));
+    expect(screen.getByRole('button', { name: 'Help' })).toHaveFocus();
+  });
+});

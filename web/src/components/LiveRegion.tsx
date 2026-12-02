@@ -12,3 +12,8 @@ export default function LiveRegion() {
     </div>
   );
 }
+
+/** Second persistent announcer, only for round and result messages. Pair with id="result-status" writes. */
+export function ResultStatus() {
+  return <div id="result-status" role="status" aria-live="polite" aria-atomic="true" className="sr-only" />;
+}
