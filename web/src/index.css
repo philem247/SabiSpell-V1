@@ -61,6 +61,11 @@ html {
   outline-offset: 2px;
 }
 
+/* Programmatic focus on a page h1 (route change) must not show a ring. Not an interactive control. */
+h1[tabindex="-1"]:focus {
+  outline: none;
+}
+
 @media (forced-colors: active) {
   :focus-visible {
     outline: 3px solid CanvasText;

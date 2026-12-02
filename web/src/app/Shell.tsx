@@ -2,15 +2,18 @@ import { useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import LiveRegion, { ResultStatus } from '../components/LiveRegion';
 import MainNav from '../components/nav/MainNav';
+import SkipLink from '../components/SkipLink';
 import Button from '../components/ui/Button';
 import IconButton from '../components/ui/IconButton';
 import Modal from '../components/ui/Modal';
 import Wordmark from '../components/Wordmark';
 import { useReducedMotion } from '../hooks/useReducedMotion';
+import { useRouteFocus } from '../hooks/useRouteFocus';
 import { useProfileStore } from '../store/profileStore';
 
 export default function Shell() {
   useReducedMotion(); // the single call site: sets html[data-reduce-motion]
+  useRouteFocus();
   const [helpOpen, setHelpOpen] = useState(false);
   const helpRef = useRef<HTMLButtonElement>(null);
   const hasOnboarded = useProfileStore((s) => s.hasOnboarded);
@@ -19,6 +22,7 @@ export default function Shell() {
   const close = () => setHelpOpen(false);
   return (
     <div className="min-h-dvh md:bg-page-tint">
+      <SkipLink />
       <div className={`mx-auto grid min-h-dvh max-w-md grid-rows-[auto_1fr] bg-background md:max-w-2xl lg:max-w-6xl ${showNav ? 'lg:grid-cols-[14rem_1fr]' : 'lg:grid-cols-1'}`}>
         <header className={`flex items-center justify-between pb-2 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-3 ${showNav ? 'lg:col-span-2' : ''} [@media(display-mode:standalone)]:pt-[max(2.75rem,env(safe-area-inset-top))]`}>
           <Wordmark size={28} />

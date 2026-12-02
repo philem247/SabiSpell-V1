@@ -36,6 +36,10 @@ describe('index.css accessibility base', () => {
     expect(css).toMatch(/scrollbar-gutter:\s*stable/);
   });
 
+  it('hides the outline only for programmatic h1 focus after route change', () => {
+    expect(css).toMatch(/h1\[tabindex=["']?-1["']?\]:focus\s*\{\s*outline:\s*none/);
+  });
+
   it('handles reduced motion from the OS and from the in-app flag', () => {
     expect(css).toContain('@media (prefers-reduced-motion: reduce)');
     expect(css).toContain(':root[data-reduce-motion="true"]');
