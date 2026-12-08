@@ -52,7 +52,7 @@ export const Config = {
     { minStreak: 3, multiplier: 1.1 },
   ],
   DAILY_CHALLENGE_MULTIPLIER: 1.5,
-  REWARD_MULTIPLIER_CAP: 2.5,
+  REWARD_MULTIPLIER_CAP: 2.0,
 
   STORAGE_KEYS: { PROFILE: 'sabispell:profile', SETTINGS: 'sabispell:settings' },
 } as const;

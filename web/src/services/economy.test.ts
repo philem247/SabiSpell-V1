@@ -27,12 +27,51 @@ describe('calculateReward', () => {
     expect(calculateReward(1220, true, 9)).toEqual({ xp: 28, coins: 14 });
   });
 
-  it('multiplies streak by the daily challenge bonus', () => {
-    expect(calculateReward(1220, true, 10, true)).toEqual({ xp: 50, coins: 25 });
+  it('adds streak and daily bonuses (1 + 0.5 + 0.5), capped at 2.0', () => {
+    expect(calculateReward(1220, true, 10, true)).toEqual({ xp: 44, coins: 22 });
   });
 
   it('daily challenge alone is 1.5x', () => {
     expect(calculateReward(1220, true, 0, true)).toEqual({ xp: 33, coins: 17 });
+  });
+});
+
+describe('calculateReward options', () => {
+  it('still accepts a boolean daily flag as the fourth argument', () => {
+    expect(calculateReward(1220, true, 0, true)).toEqual(calculateReward(1220, true, 0, { isDailyChallenge: true }));
+  });
+
+  it('never goes above the 2.0 cap', () => {
+    const r = calculateReward(1220, true, 99, { isDailyChallenge: true });
+    expect(r.coins).toBeLessThanOrEqual(11 * 2);
+    expect(r.xp).toBeLessThanOrEqual(22 * 2);
+  });
+
+  it('never pays less than base when no discount applies', () => {
+    for (const streak of [0, 3, 5, 10]) {
+      const r = calculateReward(100, true, streak);
+      expect(r.coins).toBeGreaterThanOrEqual(5);
+      expect(r.xp).toBeGreaterThanOrEqual(10);
+    }
+  });
+
+  it('repeat words pay a quarter, minimum 1', () => {
+    expect(calculateReward(1220, true, 0, { isRepeat: true })).toEqual({ xp: 6, coins: 3 });
+    expect(calculateReward(100, true, 0, { isRepeat: true }).coins).toBe(1);
+  });
+
+  it('hinted words pay half with no streak or daily bonus', () => {
+    expect(calculateReward(1220, true, 10, { wasHinted: true, isDailyChallenge: true })).toEqual({ xp: 11, coins: 6 });
+  });
+
+  it('rounds once after combining factors (repeat and hinted)', () => {
+    // 11 coins * 0.125 = 1.375 -> 1; 22 xp * 0.125 = 2.75 -> 3
+    expect(calculateReward(1220, true, 0, { isRepeat: true, wasHinted: true })).toEqual({ xp: 3, coins: 1 });
+  });
+
+  it('practice mode and wrong answers pay nothing', () => {
+    expect(calculateReward(1220, true, 5, { practice: true })).toEqual({ xp: 0, coins: 0 });
+    expect(calculateReward(1220, false, 5, { isRepeat: true })).toEqual({ xp: 0, coins: 0 });
   });
 });
 

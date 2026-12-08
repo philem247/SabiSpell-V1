@@ -18,23 +18,35 @@ export interface RewardResult {
   coins: number;
 }
 
+export interface RewardOptions {
+  isDailyChallenge?: boolean;
+  isRepeat?: boolean;
+  wasHinted?: boolean;
+  practice?: boolean;
+}
+
 export function calculateReward(
   wordSSR: number,
   isCorrect: boolean,
   currentStreak: number,
-  isDailyChallenge = false,
+  options: boolean | RewardOptions = false,
 ): RewardResult {
-  if (!isCorrect) return { xp: 0, coins: 0 };
+  const o: RewardOptions = typeof options === 'boolean' ? { isDailyChallenge: options } : options;
+  if (!isCorrect || o.practice) return { xp: 0, coins: 0 };
 
-  const baseCoins = 5 + Math.floor(wordSSR / 200);
+  const baseCoins = baseCoinsFor(wordSSR);
   const baseXP = baseCoins * 2;
-  const streak =
-    Config.STREAK_MULTIPLIERS.find((s) => currentStreak >= s.minStreak)?.multiplier ?? 1;
-  // The cap is a guard: today's maximum is 1.5 * 1.5 = 2.25.
-  const multiplier = Math.min(
-    Config.REWARD_MULTIPLIER_CAP,
-    streak * (isDailyChallenge ? Config.DAILY_CHALLENGE_MULTIPLIER : 1),
-  );
+  const streakBonus =
+    (Config.STREAK_MULTIPLIERS.find((s) => currentStreak >= s.minStreak)?.multiplier ?? 1) - 1;
+  const dailyBonus = o.isDailyChallenge ? Config.DAILY_CHALLENGE_MULTIPLIER - 1 : 0;
 
-  return { xp: Math.round(baseXP * multiplier), coins: Math.round(baseCoins * multiplier) };
+  let factor = Math.min(Config.REWARD_MULTIPLIER_CAP, 1 + streakBonus + dailyBonus);
+  if (o.wasHinted) factor = Config.HINTED_FACTOR; // hinted words get no streak or daily bonus
+  if (o.isRepeat) factor *= Config.REPEAT_WORD_FACTOR;
+
+  // Round once, after every factor is combined, so small values are not inflated.
+  return {
+    xp: Math.max(1, Math.round(baseXP * factor)),
+    coins: Math.max(1, Math.round(baseCoins * factor)),
+  };
 }
