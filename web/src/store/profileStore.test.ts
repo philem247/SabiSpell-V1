@@ -23,7 +23,7 @@ describe('profileStore', () => {
     const s = useProfileStore.getState();
     expect(s.username).toBe('Ade');
     expect(s.hasOnboarded).toBe(true);
-    expect(s.coins).toBe(150);
+    expect(s.coins).toBe(100);
     expect(s.ssr.classic).toBe(1350);
     expect(s.ssr.yoruba).toBe(100);
   });
@@ -81,7 +81,7 @@ describe('profileStore', () => {
     useProfileStore.getState().completeOnboarding('Bola', 1900, 0);
     const s = useProfileStore.getState();
     expect(s.username).toBe('Ade');
-    expect(s.coins).toBe(150);
+    expect(s.coins).toBe(100);
     expect(s.ssr.classic).toBe(1300);
   });
 
@@ -183,5 +183,41 @@ describe('profileStore', () => {
     useProfileStore.getState().addXPAndCoins(40, 0);
     const saved = JSON.parse(localStorage.getItem('sabispell:profile')!);
     expect(saved.state.xp).toBe(40);
+  });
+
+  it('keeps the later played date when the clock is rewound', () => {
+    const s = useProfileStore.getState();
+    s.recordPlay('2026-11-11');
+    s.recordPlay('2026-11-12');
+    s.recordPlay('2026-11-09'); // clock moved back
+    expect(useProfileStore.getState().last_played_date).toBe('2026-11-12');
+    expect(useProfileStore.getState().daily_streak).toBe(2);
+    s.recordPlay('2026-11-13');
+    expect(useProfileStore.getState().daily_streak).toBe(3);
+  });
+
+  it('spendCoins is atomic: all or nothing', () => {
+    useProfileStore.setState({ coins: 10 });
+    expect(useProfileStore.getState().spendCoins(11)).toBe(false);
+    expect(useProfileStore.getState().coins).toBe(10);
+    expect(useProfileStore.getState().spendCoins(10)).toBe(true);
+    expect(useProfileStore.getState().coins).toBe(0);
+  });
+
+  it('spendCoins rejects negative, fractional and non-finite amounts', () => {
+    useProfileStore.setState({ coins: 10 });
+    for (const bad of [-1, 1.5, NaN, Infinity]) {
+      expect(useProfileStore.getState().spendCoins(bad)).toBe(false);
+    }
+    expect(useProfileStore.getState().coins).toBe(10);
+  });
+
+  it('grants starter coins once per account even after reset()', () => {
+    useProfileStore.getState().completeOnboarding('Ade', 1300, 0);
+    expect(useProfileStore.getState().coins).toBe(100);
+    useProfileStore.getState().reset(0);
+    useProfileStore.getState().completeOnboarding('Ade', 1300, 0);
+    expect(useProfileStore.getState().coins).toBe(0);
+    expect(useProfileStore.getState().hasOnboarded).toBe(true);
   });
 });

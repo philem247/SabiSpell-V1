@@ -12,7 +12,7 @@ export const Config = {
 
   WORDS_PER_ROUND: 5,
   TIME_PER_WORD_SEC: 45,
-  STARTER_COINS: 150,
+  STARTER_COINS: 100,
   BASE_COINS_FLOOR: 5,
   BASE_COINS_SKILL_STEP: 200,
   HINT_PRICE_MIN: 3,
@@ -54,5 +54,9 @@ export const Config = {
   DAILY_CHALLENGE_MULTIPLIER: 1.5,
   REWARD_MULTIPLIER_CAP: 2.0,
 
-  STORAGE_KEYS: { PROFILE: 'sabispell:profile', SETTINGS: 'sabispell:settings' },
+  STORAGE_KEYS: {
+    PROFILE: 'sabispell:profile',
+    SETTINGS: 'sabispell:settings',
+    STARTER: 'sabispell:starter-granted',
+  },
 } as const;

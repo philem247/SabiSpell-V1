@@ -4,7 +4,8 @@ import { Config } from '../config';
 import { COLLECTIONS, COLLECTION_IDS } from '../data/collections';
 import { calculateEnergyRefill, deductEnergy as deductEnergyPips } from '../services/energy';
 import { clampSSR } from '../services/ssr';
-import { nextStreak, todayISO } from '../services/streak';
+import { hasStarterGrant, markStarterGrant } from '../services/starter';
+import { laterDate, nextStreak, todayISO } from '../services/streak';
 import { updateWordHistory } from '../services/wordbank';
 import type { CollectionId } from '../types';
 
@@ -54,6 +55,7 @@ function pickValid<T extends object>(base: T, saved: unknown, isValid: (v: unkno
 interface ProfileActions {
   completeOnboarding(username: string, placementSSR: number, now?: number): void;
   addXPAndCoins(xp: number, coins: number): void;
+  spendCoins(amount: number): boolean;
   updateSSR(collection: CollectionId, delta: number): void;
   addWordToHistory(collection: CollectionId, wordId: string): void;
   deductEnergy(amount: number, now?: number): boolean;
@@ -68,22 +70,34 @@ export const useProfileStore = create<Profile & ProfileActions>()(
     (set, get) => ({
       ...createInitialProfile(),
 
-      completeOnboarding: (username, placementSSR, now = Date.now()) =>
-        set((s) => {
-          const name = username.trim();
-          if (!name || s.hasOnboarded) return {};
-          return {
-            username: name,
-            hasOnboarded: true,
-            coins: s.coins + Config.STARTER_COINS,
-            ssr: { ...s.ssr, classic: clampSSR(placementSSR) },
-            energy: Config.ENERGY_CAP,
-            last_energy_refill_ts: now,
-          };
-        }),
+      completeOnboarding: (username, placementSSR, now = Date.now()) => {
+        const name = username.trim();
+        if (!name || get().hasOnboarded) return;
+        const grant = !hasStarterGrant();
+        if (grant) markStarterGrant();
+        set((s) => ({
+          username: name,
+          hasOnboarded: true,
+          coins: s.coins + (grant ? Config.STARTER_COINS : 0),
+          ssr: { ...s.ssr, classic: clampSSR(placementSSR) },
+          energy: Config.ENERGY_CAP,
+          last_energy_refill_ts: now,
+        }));
+      },
 
       addXPAndCoins: (xp, coins) =>
         set((s) => ({ xp: Math.max(0, s.xp + xp), coins: Math.max(0, s.coins + coins) })),
+
+      spendCoins: (amount) => {
+        if (!Number.isInteger(amount) || amount < 0) return false;
+        let ok = false;
+        set((s) => {
+          if (s.coins < amount) return {};
+          ok = true;
+          return { coins: s.coins - amount };
+        });
+        return ok;
+      },
 
       updateSSR: (collection, delta) =>
         set((s) => {
@@ -118,7 +132,8 @@ export const useProfileStore = create<Profile & ProfileActions>()(
       recordPlay: (today = todayISO()) =>
         set((s) => ({
           daily_streak: nextStreak(s.daily_streak, s.last_played_date, today),
-          last_played_date: today,
+          // Keep the later date so a clock rewind cannot lower it and farm the streak.
+          last_played_date: laterDate(s.last_played_date, today),
         })),
 
       graduate: (collection, date = todayISO()) =>
