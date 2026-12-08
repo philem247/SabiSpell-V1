@@ -1,5 +1,18 @@
 import { Config } from '../config';
 
+/** b: base coins per correct word at a skill level. */
+export function baseCoinsFor(skill: number): number {
+  return Config.BASE_COINS_FLOOR + Math.floor(skill / Config.BASE_COINS_SKILL_STEP);
+}
+
+export function hintPrice(skill: number): number {
+  return Math.max(Config.HINT_PRICE_MIN, Math.round(Config.HINT_PRICE_FACTOR * baseCoinsFor(skill)));
+}
+
+export function refillPrice(skill: number): number {
+  return Config.REFILL_PRICE_FACTOR * baseCoinsFor(skill);
+}
+
 export interface RewardResult {
   xp: number;
   coins: number;
