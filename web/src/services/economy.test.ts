@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { baseCoinsFor, calculateReward, hintPrice, refillPrice } from './economy';
+import { applyDailyCap, baseCoinsFor, calculateReward, canClaimDaily, hintPrice, refillPrice } from './economy';
 
 describe('calculateReward', () => {
   it('gives nothing for a wrong answer', () => {
@@ -93,5 +93,50 @@ describe('derived prices', () => {
   it('refill costs 8 * b', () => {
     expect(refillPrice(1100)).toBe(80);
     expect(refillPrice(100)).toBe(40);
+  });
+});
+
+describe('applyDailyCap', () => {
+  const today = '2026-11-13';
+
+  it('passes rewards through under the cap', () => {
+    const r = applyDailyCap({ xp: 22, coins: 11 }, { coins: 0, xp: 0 }, today, today);
+    expect(r.reward).toEqual({ xp: 22, coins: 11 });
+    expect(r.earned).toEqual({ coins: 11, xp: 22 });
+    expect(r.date).toBe(today);
+  });
+
+  it('pays 25% of the part over the cap', () => {
+    // 595 earned, +10 coins: 5 at full rate + round(5 * 0.25) = 1
+    const r = applyDailyCap({ xp: 0, coins: 10 }, { coins: 595, xp: 0 }, today, today);
+    expect(r.reward.coins).toBe(6);
+    expect(r.earned.coins).toBe(601);
+  });
+
+  it('pays 25% of everything once the cap is reached', () => {
+    const r = applyDailyCap({ xp: 40, coins: 20 }, { coins: 600, xp: 1200 }, today, today);
+    expect(r.reward).toEqual({ xp: 10, coins: 5 });
+  });
+
+  it('resets the counters on a new local day', () => {
+    const r = applyDailyCap({ xp: 22, coins: 11 }, { coins: 600, xp: 1200 }, '2026-11-12', today);
+    expect(r.reward).toEqual({ xp: 22, coins: 11 });
+    expect(r.earned).toEqual({ coins: 11, xp: 22 });
+    expect(r.date).toBe(today);
+  });
+});
+
+describe('canClaimDaily', () => {
+  it('allows one claim per local day', () => {
+    expect(canClaimDaily('', '2026-11-13')).toBe(true);
+    expect(canClaimDaily('2026-11-12', '2026-11-13')).toBe(true);
+    expect(canClaimDaily('2026-11-13', '2026-11-13')).toBe(false);
+  });
+  it('does not allow a claim after a clock rewind', () => {
+    expect(canClaimDaily('2026-11-13', '2026-11-10')).toBe(false);
+  });
+  it('treats a malformed saved date as unclaimed and a malformed today as not claimable', () => {
+    expect(canClaimDaily('garbage', '2026-11-13')).toBe(true);
+    expect(canClaimDaily('2026-11-12', 'bad')).toBe(false);
   });
 });

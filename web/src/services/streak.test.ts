@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nextStreak, todayISO } from './streak';
+import { laterDate, nextStreak, todayISO } from './streak';
 
 describe('nextStreak', () => {
   it('starts at 1 when never played', () => {
@@ -50,5 +50,19 @@ describe('nextStreak', () => {
 describe('todayISO', () => {
   it('formats the local date', () => {
     expect(todayISO(new Date(2026, 10, 5))).toBe('2026-11-05');
+  });
+});
+
+describe('laterDate', () => {
+  it('keeps the later date (clock rewind ratchet)', () => {
+    expect(laterDate('2026-11-12', '2026-11-10')).toBe('2026-11-12');
+    expect(laterDate('2026-11-10', '2026-11-12')).toBe('2026-11-12');
+  });
+  it('replaces an empty or malformed current date', () => {
+    expect(laterDate('', '2026-11-10')).toBe('2026-11-10');
+    expect(laterDate('garbage', '2026-11-10')).toBe('2026-11-10');
+  });
+  it('ignores a malformed candidate', () => {
+    expect(laterDate('2026-11-10', 'bad')).toBe('2026-11-10');
   });
 });

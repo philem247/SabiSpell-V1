@@ -1,4 +1,5 @@
 import { Config } from '../config';
+import { laterDate } from './streak';
 
 /** b: base coins per correct word at a skill level. */
 export function baseCoinsFor(skill: number): number {
@@ -49,4 +50,38 @@ export function calculateReward(
     xp: Math.max(1, Math.round(baseXP * factor)),
     coins: Math.max(1, Math.round(baseCoins * factor)),
   };
+}
+
+export interface DailyEarned {
+  coins: number;
+  xp: number;
+}
+
+function capOne(amount: number, earned: number, cap: number): number {
+  const full = Math.max(0, Math.min(amount, cap - earned));
+  return full + Math.round((amount - full) * Config.OVER_CAP_FACTOR);
+}
+
+/** Applies the daily 600 coin / 1,200 XP cap: full rate up to the cap, 25% above it. Resets on a new local day. */
+export function applyDailyCap(
+  reward: RewardResult,
+  earned: DailyEarned,
+  dailyDate: string,
+  today: string,
+): { reward: RewardResult; earned: DailyEarned; date: string } {
+  const base = dailyDate === today ? earned : { coins: 0, xp: 0 };
+  const granted = {
+    coins: capOne(reward.coins, base.coins, Config.DAILY_COIN_CAP),
+    xp: capOne(reward.xp, base.xp, Config.DAILY_XP_CAP),
+  };
+  return {
+    reward: granted,
+    earned: { coins: base.coins + granted.coins, xp: base.xp + granted.xp },
+    date: today,
+  };
+}
+
+/** The daily bonus is claimable once per local day; a clock rewind never re-opens it. */
+export function canClaimDaily(lastDailyDate: string, today: string): boolean {
+  return lastDailyDate !== today && laterDate(lastDailyDate, today) === today;
 }

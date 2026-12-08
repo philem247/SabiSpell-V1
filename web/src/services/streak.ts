@@ -25,3 +25,10 @@ export function nextStreak(streak: number, lastPlayed: string, today: string): n
   if (gap <= 0) return streak;
   return gap === 1 ? streak + 1 : 1;
 }
+
+/** Later of two ISO dates. Used so a clock rewind never lowers a stored date. */
+export function laterDate(current: string, candidate: string): string {
+  if (!isRealDate(candidate)) return current;
+  if (!isRealDate(current)) return candidate;
+  return candidate > current ? candidate : current;
+}
