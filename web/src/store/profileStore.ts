@@ -4,7 +4,7 @@ import { Config } from '../config';
 import { COLLECTIONS, COLLECTION_IDS } from '../data/collections';
 import { cooldownRemainingMs, processGraduationResult, type GraduationResult } from '../services/graduation';
 import { calculateEnergyRefill, deductEnergy as deductEnergyPips } from '../services/energy';
-import { hintPrice, refillPrice } from '../services/economy';
+import { applyDailyCap, canClaimDaily, hintPrice, refillPrice, type DailyEarned, type RewardResult } from '../services/economy';
 import { clampSSR } from '../services/ssr';
 import { hasStarterGrant, markStarterGrant } from '../services/starter';
 import { laterDate, nextStreak, todayISO } from '../services/streak';
@@ -26,6 +26,9 @@ export interface Profile {
   graduation_fail_ts: Partial<Record<CollectionId, number>>;
   refill_count: number;
   refill_date: string;
+  last_daily_date: string;
+  daily_earned: DailyEarned;
+  daily_date: string;
 }
 
 function perCollection<T>(make: (id: CollectionId) => T): Record<CollectionId, T> {
@@ -48,6 +51,9 @@ export function createInitialProfile(now: number = Date.now()): Profile {
     graduation_fail_ts: {},
     refill_count: 0,
     refill_date: '',
+    last_daily_date: '',
+    daily_earned: { coins: 0, xp: 0 },
+    daily_date: '',
   };
 }
 
@@ -65,6 +71,8 @@ interface ProfileActions {
   addXPAndCoins(xp: number, coins: number): void;
   spendCoins(amount: number): boolean;
   buyHint(skill: number): boolean;
+  applyRoundReward(reward: RewardResult, today?: string): RewardResult;
+  claimDaily(today?: string): boolean;
   refillWithCoins(skill: number, now?: number, today?: string): boolean;
   startRound(collection: CollectionId, now?: number): boolean;
   updateSSR(collection: CollectionId, delta: number): void;
@@ -112,6 +120,31 @@ export const useProfileStore = create<Profile & ProfileActions>()(
       },
 
       buyHint: (skill) => get().spendCoins(hintPrice(skill)),
+
+      applyRoundReward: (reward, today = todayISO()) => {
+        let granted: RewardResult = { xp: 0, coins: 0 };
+        set((s) => {
+          const r = applyDailyCap(reward, s.daily_earned, s.daily_date, today);
+          granted = r.reward;
+          return {
+            xp: s.xp + r.reward.xp,
+            coins: s.coins + r.reward.coins,
+            daily_earned: r.earned,
+            daily_date: r.date,
+          };
+        });
+        return granted;
+      },
+
+      claimDaily: (today = todayISO()) => {
+        let ok = false;
+        set((s) => {
+          if (!canClaimDaily(s.last_daily_date, today)) return {};
+          ok = true;
+          return { last_daily_date: today };
+        });
+        return ok;
+      },
 
       refillWithCoins: (skill, now = Date.now(), today = todayISO()) => {
         let ok = false;

@@ -319,4 +319,39 @@ describe('profileStore', () => {
       expect(useProfileStore.getState().refill_count).toBe(1);
     });
   });
+
+  describe('applyRoundReward', () => {
+    const today = '2026-11-13';
+
+    it('adds the reward and tracks what was earned today', () => {
+      const granted = useProfileStore.getState().applyRoundReward({ xp: 22, coins: 11 }, today);
+      expect(granted).toEqual({ xp: 22, coins: 11 });
+      const s = useProfileStore.getState();
+      expect(s.xp).toBe(22);
+      expect(s.coins).toBe(11);
+      expect(s.daily_earned).toEqual({ coins: 11, xp: 22 });
+      expect(s.daily_date).toBe(today);
+    });
+
+    it('pays 25% above the daily cap', () => {
+      useProfileStore.setState({ daily_earned: { coins: 600, xp: 1200 }, daily_date: today });
+      const granted = useProfileStore.getState().applyRoundReward({ xp: 40, coins: 20 }, today);
+      expect(granted).toEqual({ xp: 10, coins: 5 });
+      expect(useProfileStore.getState().coins).toBe(5);
+    });
+
+    it('starts a fresh allowance on a new local day', () => {
+      useProfileStore.setState({ daily_earned: { coins: 600, xp: 1200 }, daily_date: '2026-11-12' });
+      const granted = useProfileStore.getState().applyRoundReward({ xp: 22, coins: 11 }, today);
+      expect(granted).toEqual({ xp: 22, coins: 11 });
+    });
+  });
+
+  it('claimDaily succeeds once per local day and not after a clock rewind', () => {
+    expect(useProfileStore.getState().claimDaily('2026-11-13')).toBe(true);
+    expect(useProfileStore.getState().claimDaily('2026-11-13')).toBe(false);
+    expect(useProfileStore.getState().claimDaily('2026-11-10')).toBe(false);
+    expect(useProfileStore.getState().last_daily_date).toBe('2026-11-13');
+    expect(useProfileStore.getState().claimDaily('2026-11-14')).toBe(true);
+  });
 });
