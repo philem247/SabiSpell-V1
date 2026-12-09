@@ -259,4 +259,64 @@ describe('profileStore', () => {
   it('completeGraduationExam ignores an unknown collection', () => {
     expect(useProfileStore.getState().completeGraduationExam('bogus' as unknown as CollectionId, 20, 20)).toBeNull();
   });
+
+  it('startRound charges the collection energy cost atomically', () => {
+    expect(useProfileStore.getState().startRound('classic', 0)).toBe(true);
+    expect(useProfileStore.getState().energy).toBe(4);
+    useProfileStore.setState({ energy: 0, last_energy_refill_ts: 0 });
+    expect(useProfileStore.getState().startRound('classic', 0)).toBe(false);
+    expect(useProfileStore.getState().energy).toBe(0);
+  });
+
+  it('startRound ignores an unknown collection', () => {
+    expect(useProfileStore.getState().startRound('bogus' as unknown as CollectionId, 0)).toBe(false);
+    expect(useProfileStore.getState().energy).toBe(5);
+  });
+
+  it('buyHint spends the derived hint price or does nothing', () => {
+    useProfileStore.setState({ coins: 6 });
+    expect(useProfileStore.getState().buyHint(1100)).toBe(true); // price 6
+    expect(useProfileStore.getState().coins).toBe(0);
+    expect(useProfileStore.getState().buyHint(1100)).toBe(false);
+    expect(useProfileStore.getState().coins).toBe(0);
+  });
+
+  describe('refillWithCoins', () => {
+    const today = '2026-11-13';
+
+    it('refills at 8b coins when energy is 1 or less', () => {
+      useProfileStore.setState({ coins: 200, energy: 1, last_energy_refill_ts: 0 });
+      expect(useProfileStore.getState().refillWithCoins(1100, 0, today)).toBe(true);
+      const s = useProfileStore.getState();
+      expect(s.coins).toBe(120); // 80 for skill 1100
+      expect(s.energy).toBe(5);
+      expect(s.refill_count).toBe(1);
+      expect(s.refill_date).toBe(today);
+    });
+
+    it('refuses when energy is above 1', () => {
+      useProfileStore.setState({ coins: 200, energy: 2, last_energy_refill_ts: 0 });
+      expect(useProfileStore.getState().refillWithCoins(1100, 0, today)).toBe(false);
+      expect(useProfileStore.getState().coins).toBe(200);
+    });
+
+    it('refuses when the player cannot pay, without a partial spend', () => {
+      useProfileStore.setState({ coins: 79, energy: 0, last_energy_refill_ts: 0 });
+      expect(useProfileStore.getState().refillWithCoins(1100, 0, today)).toBe(false);
+      expect(useProfileStore.getState().coins).toBe(79);
+      expect(useProfileStore.getState().energy).toBe(0);
+    });
+
+    it('allows at most 2 per day and resets the count on a new day', () => {
+      useProfileStore.setState({ coins: 1000, energy: 0, last_energy_refill_ts: 0 });
+      expect(useProfileStore.getState().refillWithCoins(1100, 0, today)).toBe(true);
+      useProfileStore.setState({ energy: 0 });
+      expect(useProfileStore.getState().refillWithCoins(1100, 0, today)).toBe(true);
+      useProfileStore.setState({ energy: 0 });
+      expect(useProfileStore.getState().refillWithCoins(1100, 0, today)).toBe(false);
+      expect(useProfileStore.getState().coins).toBe(840);
+      expect(useProfileStore.getState().refillWithCoins(1100, 0, '2026-11-14')).toBe(true);
+      expect(useProfileStore.getState().refill_count).toBe(1);
+    });
+  });
 });

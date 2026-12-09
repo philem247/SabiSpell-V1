@@ -4,6 +4,7 @@ import { Config } from '../config';
 import { COLLECTIONS, COLLECTION_IDS } from '../data/collections';
 import { cooldownRemainingMs, processGraduationResult, type GraduationResult } from '../services/graduation';
 import { calculateEnergyRefill, deductEnergy as deductEnergyPips } from '../services/energy';
+import { hintPrice, refillPrice } from '../services/economy';
 import { clampSSR } from '../services/ssr';
 import { hasStarterGrant, markStarterGrant } from '../services/starter';
 import { laterDate, nextStreak, todayISO } from '../services/streak';
@@ -23,6 +24,8 @@ export interface Profile {
   last_energy_refill_ts: number;
   graduations: Partial<Record<CollectionId, string>>;
   graduation_fail_ts: Partial<Record<CollectionId, number>>;
+  refill_count: number;
+  refill_date: string;
 }
 
 function perCollection<T>(make: (id: CollectionId) => T): Record<CollectionId, T> {
@@ -43,6 +46,8 @@ export function createInitialProfile(now: number = Date.now()): Profile {
     last_energy_refill_ts: now,
     graduations: {},
     graduation_fail_ts: {},
+    refill_count: 0,
+    refill_date: '',
   };
 }
 
@@ -59,6 +64,9 @@ interface ProfileActions {
   completeOnboarding(username: string, placementSSR: number, now?: number): void;
   addXPAndCoins(xp: number, coins: number): void;
   spendCoins(amount: number): boolean;
+  buyHint(skill: number): boolean;
+  refillWithCoins(skill: number, now?: number, today?: string): boolean;
+  startRound(collection: CollectionId, now?: number): boolean;
   updateSSR(collection: CollectionId, delta: number): void;
   addWordToHistory(collection: CollectionId, wordId: string): void;
   deductEnergy(amount: number, now?: number): boolean;
@@ -99,6 +107,41 @@ export const useProfileStore = create<Profile & ProfileActions>()(
           if (s.coins < amount) return {};
           ok = true;
           return { coins: s.coins - amount };
+        });
+        return ok;
+      },
+
+      buyHint: (skill) => get().spendCoins(hintPrice(skill)),
+
+      refillWithCoins: (skill, now = Date.now(), today = todayISO()) => {
+        let ok = false;
+        set((s) => {
+          const natural = calculateEnergyRefill(s.energy, s.last_energy_refill_ts, now);
+          const keepNatural = { energy: natural.energy, last_energy_refill_ts: natural.lastRefillTs };
+          const used = s.refill_date === today ? s.refill_count : 0;
+          if (natural.energy > Config.REFILL_MAX_ENERGY || used >= Config.REFILL_MAX_PER_DAY) return keepNatural;
+          const price = refillPrice(skill);
+          if (s.coins < price) return keepNatural;
+          ok = true;
+          return {
+            coins: s.coins - price,
+            energy: Config.ENERGY_CAP,
+            last_energy_refill_ts: now,
+            refill_count: used + 1,
+            refill_date: today,
+          };
+        });
+        return ok;
+      },
+
+      startRound: (collection, now = Date.now()) => {
+        if (!Object.hasOwn(COLLECTIONS, collection)) return false;
+        const cost = COLLECTIONS[collection].energyCost;
+        let ok = false;
+        set((s) => {
+          const r = deductEnergyPips(s.energy, cost, s.last_energy_refill_ts, now);
+          ok = r.success;
+          return { energy: r.energy, last_energy_refill_ts: r.lastRefillTs };
         });
         return ok;
       },
