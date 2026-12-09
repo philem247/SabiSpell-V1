@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { Config } from '../config';
 import { COLLECTIONS, COLLECTION_IDS } from '../data/collections';
+import { cooldownRemainingMs, processGraduationResult, type GraduationResult } from '../services/graduation';
 import { calculateEnergyRefill, deductEnergy as deductEnergyPips } from '../services/energy';
 import { clampSSR } from '../services/ssr';
 import { hasStarterGrant, markStarterGrant } from '../services/starter';
@@ -21,6 +22,7 @@ export interface Profile {
   energy: number;
   last_energy_refill_ts: number;
   graduations: Partial<Record<CollectionId, string>>;
+  graduation_fail_ts: Partial<Record<CollectionId, number>>;
 }
 
 function perCollection<T>(make: (id: CollectionId) => T): Record<CollectionId, T> {
@@ -40,6 +42,7 @@ export function createInitialProfile(now: number = Date.now()): Profile {
     energy: Config.ENERGY_CAP,
     last_energy_refill_ts: now,
     graduations: {},
+    graduation_fail_ts: {},
   };
 }
 
@@ -62,6 +65,7 @@ interface ProfileActions {
   refillEnergy(now?: number): void;
   recordPlay(today?: string): void;
   graduate(collection: CollectionId, date?: string): void;
+  completeGraduationExam(collection: CollectionId, score: number, total?: number, now?: number, today?: string): GraduationResult | null;
   reset(now?: number): void;
 }
 
@@ -138,9 +142,36 @@ export const useProfileStore = create<Profile & ProfileActions>()(
 
       graduate: (collection, date = todayISO()) =>
         set((s) => {
-          if (!Object.hasOwn(COLLECTIONS, collection)) return {};
+          if (!Object.hasOwn(COLLECTIONS, collection) || s.graduations[collection]) return {};
           return { graduations: { ...s.graduations, [collection]: date } };
         }),
+
+      completeGraduationExam: (
+        collection,
+        score,
+        total = Config.GRADUATION_EXAM_WORDS,
+        now = Date.now(),
+        today = todayISO(),
+      ) => {
+        if (!Object.hasOwn(COLLECTIONS, collection)) return null;
+        const s = get();
+        if (cooldownRemainingMs(s.graduation_fail_ts[collection], now) > 0) return null;
+        const result = processGraduationResult(score, total);
+        const firstTime = !s.graduations[collection];
+        if (!result.passed) {
+          if (firstTime) set({ graduation_fail_ts: { ...s.graduation_fail_ts, [collection]: now } });
+          return result;
+        }
+        if (!firstTime) return { ...result, xpBonus: 0, coinBonus: 0 };
+        const { [collection]: _cleared, ...restFails } = s.graduation_fail_ts;
+        set({
+          xp: s.xp + result.xpBonus,
+          coins: s.coins + result.coinBonus,
+          graduations: { ...s.graduations, [collection]: today },
+          graduation_fail_ts: restFails,
+        });
+        return result;
+      },
 
       reset: (now = Date.now()) => set(createInitialProfile(now)),
     }),

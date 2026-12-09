@@ -34,3 +34,10 @@ export function processGraduationResult(
 export function formatPassRate(percentage: number): string {
   return `${Math.round(percentage * 100)}%`;
 }
+
+/** Milliseconds left on the post-failure cooldown. Capped at the cooldown so a rewound clock cannot lock a player out for long. */
+export function cooldownRemainingMs(failTs: number | undefined, now: number): number {
+  if (failTs == null || !Number.isFinite(failTs)) return 0;
+  const cooldown = Config.GRADUATION_FAIL_COOLDOWN_MS;
+  return Math.min(cooldown, Math.max(0, failTs + cooldown - now));
+}

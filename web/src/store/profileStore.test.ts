@@ -220,4 +220,43 @@ describe('profileStore', () => {
     expect(useProfileStore.getState().coins).toBe(0);
     expect(useProfileStore.getState().hasOnboarded).toBe(true);
   });
+
+  it('graduate() never overwrites an existing graduation date', () => {
+    useProfileStore.getState().graduate('classic', '2026-11-12');
+    useProfileStore.getState().graduate('classic', '2026-11-20');
+    expect(useProfileStore.getState().graduations).toEqual({ classic: '2026-11-12' });
+  });
+
+  it('a passed exam pays the graduation bonus once per collection', () => {
+    const s = useProfileStore.getState();
+    const first = s.completeGraduationExam('classic', 18, 20, 0, '2026-11-12');
+    expect(first).toMatchObject({ passed: true, xpBonus: 1000, coinBonus: 400 });
+    expect(useProfileStore.getState().xp).toBe(1000);
+    expect(useProfileStore.getState().coins).toBe(400);
+    expect(useProfileStore.getState().graduations.classic).toBe('2026-11-12');
+
+    const second = useProfileStore.getState().completeGraduationExam('classic', 20, 20, 1, '2026-11-13');
+    expect(second).toMatchObject({ passed: true, xpBonus: 0, coinBonus: 0 });
+    expect(useProfileStore.getState().xp).toBe(1000);
+    expect(useProfileStore.getState().coins).toBe(400);
+    expect(useProfileStore.getState().graduations.classic).toBe('2026-11-12');
+  });
+
+  it('a failed exam starts a 24 hour cooldown', () => {
+    const DAY = 24 * 60 * 60 * 1000;
+    const fail = useProfileStore.getState().completeGraduationExam('classic', 5, 20, 1000, '2026-11-12');
+    expect(fail).toMatchObject({ passed: false });
+    expect(useProfileStore.getState().graduation_fail_ts.classic).toBe(1000);
+    expect(useProfileStore.getState().graduations.classic).toBeUndefined();
+
+    expect(useProfileStore.getState().completeGraduationExam('classic', 20, 20, 1000 + DAY - 1, '2026-11-13')).toBeNull();
+    expect(useProfileStore.getState().xp).toBe(0);
+
+    const retry = useProfileStore.getState().completeGraduationExam('classic', 20, 20, 1000 + DAY, '2026-11-13');
+    expect(retry).toMatchObject({ passed: true, xpBonus: 1000 });
+  });
+
+  it('completeGraduationExam ignores an unknown collection', () => {
+    expect(useProfileStore.getState().completeGraduationExam('bogus' as unknown as CollectionId, 20, 20)).toBeNull();
+  });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatPassRate, isGraduationUnlocked, processGraduationResult } from './graduation';
+import { cooldownRemainingMs, formatPassRate, isGraduationUnlocked, processGraduationResult } from './graduation';
 
 describe('isGraduationUnlocked', () => {
   it('needs 50 words in the collection', () => {
@@ -56,5 +56,20 @@ describe('processGraduationResult', () => {
 describe('formatPassRate', () => {
   it('formats a percentage', () => {
     expect(formatPassRate(0.75)).toBe('75%');
+  });
+});
+
+describe('cooldownRemainingMs', () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  it('is 0 when there was no failure', () => {
+    expect(cooldownRemainingMs(undefined, 1000)).toBe(0);
+  });
+  it('counts down 24 hours after a failure', () => {
+    expect(cooldownRemainingMs(1000, 1000)).toBe(DAY);
+    expect(cooldownRemainingMs(1000, 1000 + DAY - 1)).toBe(1);
+    expect(cooldownRemainingMs(1000, 1000 + DAY)).toBe(0);
+  });
+  it('never exceeds 24 hours when the clock moved back', () => {
+    expect(cooldownRemainingMs(10 * DAY, 0)).toBe(DAY);
   });
 });
