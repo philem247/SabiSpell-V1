@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { Config } from '../config';
+import { safeStorage } from './safeStorage';
 
 interface SettingsState {
   reduceMotion: boolean;
@@ -16,7 +17,7 @@ export const useSettingsStore = create<SettingsState>()(
     {
       name: Config.STORAGE_KEYS.SETTINGS,
       version: 1,
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(() => safeStorage),
     },
   ),
 );

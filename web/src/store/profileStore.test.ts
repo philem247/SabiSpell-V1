@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CollectionId } from '../types';
 import { useProfileStore } from './profileStore';
 
@@ -353,5 +353,89 @@ describe('profileStore', () => {
     expect(useProfileStore.getState().claimDaily('2026-11-10')).toBe(false);
     expect(useProfileStore.getState().last_daily_date).toBe('2026-11-13');
     expect(useProfileStore.getState().claimDaily('2026-11-14')).toBe(true);
+  });
+
+  it('caps word history per collection, keeping the newest', () => {
+    for (let i = 0; i < 505; i++) useProfileStore.getState().addWordToHistory('classic', `w${i}`);
+    const h = useProfileStore.getState().word_history.classic;
+    expect(h).toHaveLength(500);
+    expect(h[0]).toBe('w5');
+    expect(h[499]).toBe('w504');
+  });
+
+  it('migrates a version 1 profile and fills the new fields', async () => {
+    localStorage.setItem(
+      'sabispell:profile',
+      JSON.stringify({ state: { xp: 10, coins: 3, hasOnboarded: true }, version: 1 }),
+    );
+    await useProfileStore.persist.rehydrate();
+    const s = useProfileStore.getState();
+    expect(s.xp).toBe(10);
+    expect(s.refill_count).toBe(0);
+    expect(s.daily_earned).toEqual({ coins: 0, xp: 0 });
+    expect(s.graduation_fail_ts).toEqual({});
+  });
+
+  it('drops wrong-typed new fields already stored at version 2', async () => {
+    localStorage.setItem(
+      'sabispell:profile',
+      JSON.stringify({
+        state: { daily_earned: 'x', graduation_fail_ts: { classic: 'y', yoruba: 5 } },
+        version: 2,
+      }),
+    );
+    await useProfileStore.persist.rehydrate();
+    const s = useProfileStore.getState();
+    expect(s.daily_earned).toEqual({ coins: 0, xp: 0 });
+    expect(s.graduation_fail_ts).toEqual({ yoruba: 5 });
+  });
+
+  it('validates every other new persisted field at version 2', async () => {
+    localStorage.setItem(
+      'sabispell:profile',
+      JSON.stringify({
+        state: {
+          refill_count: -1,
+          refill_date: 5,
+          last_daily_date: null,
+          daily_earned: { coins: -5, xp: 3 },
+          daily_date: 7,
+        },
+        version: 2,
+      }),
+    );
+    await useProfileStore.persist.rehydrate();
+    const s = useProfileStore.getState();
+    expect(s.refill_count).toBe(0);
+    expect(s.refill_date).toBe('');
+    expect(s.last_daily_date).toBe('');
+    expect(s.daily_earned).toEqual({ coins: 0, xp: 0 });
+    expect(s.daily_date).toBe('');
+    localStorage.setItem('sabispell:profile', JSON.stringify({ state: { refill_count: 1.5 }, version: 2 }));
+    await useProfileStore.persist.rehydrate();
+    expect(useProfileStore.getState().refill_count).toBe(0);
+  });
+
+  it('never shares object instances across resets and merges', async () => {
+    const a = useProfileStore.getState().daily_earned;
+    const fa = useProfileStore.getState().graduation_fail_ts;
+    useProfileStore.getState().reset(0);
+    expect(useProfileStore.getState().daily_earned).not.toBe(a);
+    expect(useProfileStore.getState().graduation_fail_ts).not.toBe(fa);
+    localStorage.setItem('sabispell:profile', JSON.stringify({ state: {}, version: 2 }));
+    const before = useProfileStore.getState().daily_earned;
+    await useProfileStore.persist.rehydrate();
+    expect(useProfileStore.getState().daily_earned).not.toBe(before);
+  });
+
+  it('does not throw when localStorage is full', () => {
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(() => useProfileStore.getState().addXPAndCoins(5, 5)).not.toThrow();
+    expect(useProfileStore.getState().xp).toBe(5);
+    spy.mockRestore();
+    warn.mockRestore();
   });
 });

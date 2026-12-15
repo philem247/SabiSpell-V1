@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Word } from '../types';
-import { getNextWord, getProverbForWord, maskWordInSentence, updateWordHistory } from './wordbank';
+import { capHistory, getNextWord, getProverbForWord, maskWordInSentence, updateWordHistory } from './wordbank';
 
 const word = (id: string, ssr: number): Word => ({
   id,
@@ -82,5 +82,15 @@ describe('getProverbForWord', () => {
 
   it('returns null for words without one', () => {
     expect(getProverbForWord('sw_001')).toBeNull();
+  });
+});
+
+describe('capHistory', () => {
+  it('keeps the newest ids up to the cap', () => {
+    expect(capHistory(['a', 'b', 'c', 'd'], 2)).toEqual(['c', 'd']);
+  });
+  it('leaves short lists untouched', () => {
+    const list = ['a', 'b'];
+    expect(capHistory(list, 5)).toBe(list);
   });
 });

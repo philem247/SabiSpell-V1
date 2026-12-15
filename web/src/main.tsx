@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import { installCrossTabSync } from './store/crossTab';
 import '@fontsource/baloo-2/latin-500.css';
 import '@fontsource/baloo-2/latin-ext-500.css';
 import '@fontsource/baloo-2/vietnamese-500.css';
@@ -17,6 +18,8 @@ import '@fontsource/nunito/latin-700.css';
 import '@fontsource/nunito/latin-ext-700.css';
 import '@fontsource/nunito/vietnamese-700.css';
 import './index.css';
+
+installCrossTabSync();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

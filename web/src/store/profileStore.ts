@@ -8,8 +8,10 @@ import { applyDailyCap, canClaimDaily, hintPrice, refillPrice, type DailyEarned,
 import { clampSSR } from '../services/ssr';
 import { hasStarterGrant, markStarterGrant } from '../services/starter';
 import { laterDate, nextStreak, todayISO } from '../services/streak';
-import { updateWordHistory } from '../services/wordbank';
+import { capHistory, updateWordHistory } from '../services/wordbank';
 import type { CollectionId } from '../types';
+import { PROFILE_VERSION, migrateProfile } from './migrate';
+import { safeStorage, storageChangedElsewhere } from './safeStorage';
 
 export interface Profile {
   username: string;
@@ -66,6 +68,11 @@ function pickValid<T extends object>(base: T, saved: unknown, isValid: (v: unkno
   return { ...base, ...Object.fromEntries(ok) };
 }
 
+const isNonNegNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0;
+function isEarned(v: unknown): v is DailyEarned {
+  return !!v && typeof v === 'object' && isNonNegNum((v as DailyEarned).coins) && isNonNegNum((v as DailyEarned).xp);
+}
+
 interface ProfileActions {
   completeOnboarding(username: string, placementSSR: number, now?: number): void;
   addXPAndCoins(xp: number, coins: number): void;
@@ -83,6 +90,11 @@ interface ProfileActions {
   graduate(collection: CollectionId, date?: string): void;
   completeGraduationExam(collection: CollectionId, score: number, total?: number, now?: number, today?: string): GraduationResult | null;
   reset(now?: number): void;
+}
+
+// Another tab may have spent coins or energy since this tab last read storage. Reload before any spend.
+function syncFromStorage(): void {
+  if (storageChangedElsewhere(Config.STORAGE_KEYS.PROFILE)) void useProfileStore.persist.rehydrate();
 }
 
 export const useProfileStore = create<Profile & ProfileActions>()(
@@ -110,6 +122,7 @@ export const useProfileStore = create<Profile & ProfileActions>()(
 
       spendCoins: (amount) => {
         if (!Number.isInteger(amount) || amount < 0) return false;
+        syncFromStorage();
         let ok = false;
         set((s) => {
           if (s.coins < amount) return {};
@@ -147,6 +160,7 @@ export const useProfileStore = create<Profile & ProfileActions>()(
       },
 
       refillWithCoins: (skill, now = Date.now(), today = todayISO()) => {
+        syncFromStorage();
         let ok = false;
         set((s) => {
           const natural = calculateEnergyRefill(s.energy, s.last_energy_refill_ts, now);
@@ -168,6 +182,7 @@ export const useProfileStore = create<Profile & ProfileActions>()(
       },
 
       startRound: (collection, now = Date.now()) => {
+        syncFromStorage();
         if (!Object.hasOwn(COLLECTIONS, collection)) return false;
         const cost = COLLECTIONS[collection].energyCost;
         let ok = false;
@@ -191,7 +206,7 @@ export const useProfileStore = create<Profile & ProfileActions>()(
           return {
             word_history: {
               ...s.word_history,
-              [collection]: updateWordHistory(s.word_history[collection], wordId),
+              [collection]: capHistory(updateWordHistory(s.word_history[collection], wordId), Config.WORD_HISTORY_CAP),
             },
           };
         }),
@@ -229,6 +244,7 @@ export const useProfileStore = create<Profile & ProfileActions>()(
         now = Date.now(),
         today = todayISO(),
       ) => {
+        syncFromStorage();
         if (!Object.hasOwn(COLLECTIONS, collection)) return null;
         const s = get();
         if (cooldownRemainingMs(s.graduation_fail_ts[collection], now) > 0) return null;
@@ -253,9 +269,9 @@ export const useProfileStore = create<Profile & ProfileActions>()(
     }),
     {
       name: Config.STORAGE_KEYS.PROFILE,
-      // Bump the version only together with a `migrate` function, or zustand drops the stored state.
-      version: 1,
-      storage: createJSONStorage(() => localStorage),
+      version: PROFILE_VERSION,
+      migrate: (persisted, version) => migrateProfile(persisted, version) as unknown as Profile & ProfileActions,
+      storage: createJSONStorage(() => safeStorage),
       // Deep-merge per-collection maps so a stored profile lacking a newer collection still gets its defaults. Null top-level values are ignored so corrupt data cannot override defaults.
       merge: (persisted, current) => {
         const saved = Object.fromEntries(
@@ -271,6 +287,19 @@ export const useProfileStore = create<Profile & ProfileActions>()(
             (v) => Array.isArray(v) && v.every((x) => typeof x === 'string'),
           ),
           graduations: pickValid(current.graduations, saved.graduations, (v) => typeof v === 'string'),
+          graduation_fail_ts: pickValid(
+            current.graduation_fail_ts,
+            saved.graduation_fail_ts,
+            (v) => typeof v === 'number' && Number.isFinite(v),
+          ),
+          daily_earned: isEarned(saved.daily_earned) ? { ...saved.daily_earned } : { ...current.daily_earned },
+          refill_count:
+            typeof saved.refill_count === 'number' && Number.isInteger(saved.refill_count) && saved.refill_count >= 0
+              ? saved.refill_count
+              : current.refill_count,
+          refill_date: typeof saved.refill_date === 'string' ? saved.refill_date : current.refill_date,
+          last_daily_date: typeof saved.last_daily_date === 'string' ? saved.last_daily_date : current.last_daily_date,
+          daily_date: typeof saved.daily_date === 'string' ? saved.daily_date : current.daily_date,
         };
       },
     },

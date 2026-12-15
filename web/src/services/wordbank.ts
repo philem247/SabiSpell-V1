@@ -39,3 +39,8 @@ export function maskWordInSentence(sentence: string, word: string): string {
   // Substring masking is intentional: inflected forms inside longer words must not leak the answer.
   return text.replace(new RegExp(escaped, 'gi'), '_____');
 }
+
+/** Keeps the newest `cap` ids so localStorage does not grow without bound. */
+export function capHistory(history: string[], cap: number): string[] {
+  return history.length > cap ? history.slice(history.length - cap) : history;
+}
