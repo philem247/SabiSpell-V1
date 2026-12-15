@@ -4,6 +4,11 @@ import { useProfileStore } from './profileStore';
 
 const MIN = 60 * 1000;
 
+const unlock = () =>
+  useProfileStore.setState({
+    word_history: { classic: Array.from({ length: 50 }, (_, i) => `w${i}`), yoruba: [] },
+  });
+
 beforeEach(() => {
   localStorage.clear();
   useProfileStore.getState().reset(0);
@@ -28,12 +33,6 @@ describe('profileStore', () => {
     expect(s.ssr.yoruba).toBe(100);
   });
 
-  it('adds XP and coins', () => {
-    useProfileStore.getState().addXPAndCoins(22, 11);
-    expect(useProfileStore.getState().xp).toBe(22);
-    expect(useProfileStore.getState().coins).toBe(11);
-  });
-
   it('clamps SSR updates', () => {
     useProfileStore.getState().updateSSR('classic', 5000);
     expect(useProfileStore.getState().ssr.classic).toBe(2000);
@@ -48,19 +47,6 @@ describe('profileStore', () => {
     const s = useProfileStore.getState();
     expect(s.word_history.classic).toEqual(['sw_001']);
     expect(s.word_history.yoruba).toEqual(['yw_001']);
-  });
-
-  it('deducts energy and refuses when short', () => {
-    expect(useProfileStore.getState().deductEnergy(1, 0)).toBe(true);
-    expect(useProfileStore.getState().energy).toBe(4);
-    expect(useProfileStore.getState().deductEnergy(10, 0)).toBe(false);
-    expect(useProfileStore.getState().energy).toBe(4);
-  });
-
-  it('refills energy over time', () => {
-    useProfileStore.setState({ energy: 1, last_energy_refill_ts: 0 });
-    useProfileStore.getState().refillEnergy(31 * MIN);
-    expect(useProfileStore.getState().energy).toBe(3);
   });
 
   it('tracks the daily streak', () => {
@@ -98,16 +84,6 @@ describe('profileStore', () => {
     expect(s.ssr.classic).toBe(1100);
   });
 
-  it('never lets XP or coins go below zero', () => {
-    useProfileStore.getState().addXPAndCoins(-10, -10);
-    expect(useProfileStore.getState().xp).toBe(0);
-    expect(useProfileStore.getState().coins).toBe(0);
-    useProfileStore.getState().addXPAndCoins(5, 5);
-    useProfileStore.getState().addXPAndCoins(-50, -50);
-    expect(useProfileStore.getState().xp).toBe(0);
-    expect(useProfileStore.getState().coins).toBe(0);
-  });
-
   it('ignores an unknown collection', () => {
     const before = useProfileStore.getState().ssr;
     useProfileStore.getState().updateSSR('bogus' as unknown as CollectionId, 50);
@@ -117,14 +93,6 @@ describe('profileStore', () => {
     expect(Object.keys(s.word_history)).toEqual(['classic', 'yoruba']);
     expect(s.word_history.classic).toEqual([]);
     expect(s.word_history.yoruba).toEqual([]);
-  });
-
-  it('persists the refilled energy even when a deduction fails', () => {
-    useProfileStore.setState({ energy: 1, last_energy_refill_ts: 0 });
-    const ok = useProfileStore.getState().deductEnergy(5, 31 * MIN);
-    expect(ok).toBe(false);
-    expect(useProfileStore.getState().energy).toBe(3);
-    expect(useProfileStore.getState().last_energy_refill_ts).toBe(2 * 15 * MIN);
   });
 
   it('fills in a collection missing from stored state on rehydrate', async () => {
@@ -180,7 +148,7 @@ describe('profileStore', () => {
   });
 
   it('persists to localStorage under the profile key', () => {
-    useProfileStore.getState().addXPAndCoins(40, 0);
+    useProfileStore.getState().applyRoundReward({ xp: 40, coins: 0 }, '2026-11-13');
     const saved = JSON.parse(localStorage.getItem('sabispell:profile')!);
     expect(saved.state.xp).toBe(40);
   });
@@ -228,14 +196,15 @@ describe('profileStore', () => {
   });
 
   it('a passed exam pays the graduation bonus once per collection', () => {
+    unlock();
     const s = useProfileStore.getState();
-    const first = s.completeGraduationExam('classic', 18, 20, 0, '2026-11-12');
+    const first = s.completeGraduationExam('classic', 18, 0, '2026-11-12');
     expect(first).toMatchObject({ passed: true, xpBonus: 1000, coinBonus: 400 });
     expect(useProfileStore.getState().xp).toBe(1000);
     expect(useProfileStore.getState().coins).toBe(400);
     expect(useProfileStore.getState().graduations.classic).toBe('2026-11-12');
 
-    const second = useProfileStore.getState().completeGraduationExam('classic', 20, 20, 1, '2026-11-13');
+    const second = useProfileStore.getState().completeGraduationExam('classic', 20, 1, '2026-11-13');
     expect(second).toMatchObject({ passed: true, xpBonus: 0, coinBonus: 0 });
     expect(useProfileStore.getState().xp).toBe(1000);
     expect(useProfileStore.getState().coins).toBe(400);
@@ -243,21 +212,31 @@ describe('profileStore', () => {
   });
 
   it('a failed exam starts a 24 hour cooldown', () => {
+    unlock();
     const DAY = 24 * 60 * 60 * 1000;
-    const fail = useProfileStore.getState().completeGraduationExam('classic', 5, 20, 1000, '2026-11-12');
+    const fail = useProfileStore.getState().completeGraduationExam('classic', 5, 1000, '2026-11-12');
     expect(fail).toMatchObject({ passed: false });
     expect(useProfileStore.getState().graduation_fail_ts.classic).toBe(1000);
     expect(useProfileStore.getState().graduations.classic).toBeUndefined();
 
-    expect(useProfileStore.getState().completeGraduationExam('classic', 20, 20, 1000 + DAY - 1, '2026-11-13')).toBeNull();
+    expect(useProfileStore.getState().completeGraduationExam('classic', 20, 1000 + DAY - 1, '2026-11-13')).toBeNull();
     expect(useProfileStore.getState().xp).toBe(0);
 
-    const retry = useProfileStore.getState().completeGraduationExam('classic', 20, 20, 1000 + DAY, '2026-11-13');
+    const retry = useProfileStore.getState().completeGraduationExam('classic', 20, 1000 + DAY, '2026-11-13');
     expect(retry).toMatchObject({ passed: true, xpBonus: 1000 });
   });
 
+  it('exam is refused until the collection is unlocked, and total cannot be forged', () => {
+    expect(useProfileStore.getState().completeGraduationExam('classic', 1, 0, '2026-11-12')).toBeNull();
+    expect(useProfileStore.getState().xp).toBe(0);
+    unlock();
+    const r = useProfileStore.getState().completeGraduationExam('classic', 1, 0, '2026-11-12');
+    expect(r).toMatchObject({ passed: false });
+    expect(useProfileStore.getState().xp).toBe(0);
+  });
+
   it('completeGraduationExam ignores an unknown collection', () => {
-    expect(useProfileStore.getState().completeGraduationExam('bogus' as unknown as CollectionId, 20, 20)).toBeNull();
+    expect(useProfileStore.getState().completeGraduationExam('bogus' as unknown as CollectionId, 20)).toBeNull();
   });
 
   it('startRound charges the collection energy cost atomically', () => {
@@ -433,9 +412,107 @@ describe('profileStore', () => {
       throw new DOMException('full', 'QuotaExceededError');
     });
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    expect(() => useProfileStore.getState().addXPAndCoins(5, 5)).not.toThrow();
+    expect(() => useProfileStore.getState().applyRoundReward({ xp: 5, coins: 5 }, '2026-11-13')).not.toThrow();
     expect(useProfileStore.getState().xp).toBe(5);
     spy.mockRestore();
     warn.mockRestore();
+  });
+
+  describe('final review fixes', () => {
+    const today = '2026-11-13';
+    const raw = () => JSON.parse(localStorage.getItem('sabispell:profile')!);
+    const otherTab = (patch: Record<string, unknown>) => {
+      const r = raw();
+      Object.assign(r.state, patch);
+      localStorage.setItem('sabispell:profile', JSON.stringify(r));
+    };
+
+    it('a stale tab applying a reward keeps the other tab spend', () => {
+      useProfileStore.setState({ coins: 100 });
+      otherTab({ coins: 20 }); // other tab spent 80, event not delivered
+      useProfileStore.getState().applyRoundReward({ xp: 2, coins: 5 }, today);
+      expect(useProfileStore.getState().coins).toBe(25);
+    });
+
+    it('a stale tab cannot claim daily again', () => {
+      otherTab({ last_daily_date: today });
+      expect(useProfileStore.getState().claimDaily(today)).toBe(false);
+    });
+
+    it('refillWithCoins rejects non-finite and negative prices', () => {
+      useProfileStore.setState({ coins: 10, energy: 0, last_energy_refill_ts: 0 });
+      expect(useProfileStore.getState().refillWithCoins(NaN, 0, today)).toBe(false);
+      expect(useProfileStore.getState().coins).toBe(10);
+      expect(useProfileStore.getState().refillWithCoins(-5000, 0, today)).toBe(false);
+      expect(useProfileStore.getState().coins).toBe(10);
+    });
+
+    it('refill counter survives a clock rewind', () => {
+      useProfileStore.setState({ coins: 1000, energy: 0, last_energy_refill_ts: 0, refill_count: 2, refill_date: today });
+      expect(useProfileStore.getState().refillWithCoins(1100, 0, '2026-11-10')).toBe(false);
+      expect(useProfileStore.getState().refill_count).toBe(2);
+      expect(useProfileStore.getState().refill_date).toBe(today);
+    });
+
+    it('daily cap survives a clock rewind', () => {
+      useProfileStore.setState({ daily_earned: { coins: 600, xp: 1200 }, daily_date: today });
+      const g = useProfileStore.getState().applyRoundReward({ xp: 40, coins: 20 }, '2026-11-10');
+      expect(g).toEqual({ xp: 10, coins: 5 });
+      expect(useProfileStore.getState().daily_date).toBe(today);
+    });
+
+    it('applyRoundReward ignores invalid rewards', () => {
+      for (const bad of [{ xp: -5, coins: 1 }, { xp: 1, coins: NaN }, { xp: 1.5, coins: 1 }]) {
+        expect(useProfileStore.getState().applyRoundReward(bad, today)).toEqual({ xp: 0, coins: 0 });
+      }
+      expect(useProfileStore.getState().xp).toBe(0);
+      expect(useProfileStore.getState().coins).toBe(0);
+      expect(useProfileStore.getState().daily_date).toBe('');
+    });
+
+    it('merge ignores tampered action keys and bad scalars', async () => {
+      localStorage.setItem(
+        'sabispell:profile',
+        JSON.stringify({
+          state: { spendCoins: 'x', bogus: 1, coins: 'abc', energy: -3, xp: 7, username: 5, hasOnboarded: 'yes' },
+          version: 2,
+        }),
+      );
+      await useProfileStore.persist.rehydrate();
+      const s = useProfileStore.getState();
+      expect(typeof s.spendCoins).toBe('function');
+      expect('bogus' in s).toBe(false);
+      expect(s.coins).toBe(0);
+      expect(s.energy).toBe(5);
+      expect(s.xp).toBe(7);
+      expect(s.username).toBe('');
+      expect(s.hasOnboarded).toBe(false);
+    });
+
+    it('merge bounds energy and ssr and drops unknown collections', async () => {
+      localStorage.setItem(
+        'sabispell:profile',
+        JSON.stringify({
+          state: {
+            energy: 99,
+            ssr: { classic: 99999, yoruba: -50, junk: 5 },
+            word_history: { junk: ['a'] },
+            graduations: { junk: 'x' },
+            graduation_fail_ts: { junk: 1 },
+          },
+          version: 2,
+        }),
+      );
+      await useProfileStore.persist.rehydrate();
+      const s = useProfileStore.getState();
+      expect(s.energy).toBe(5);
+      expect(s.ssr).toEqual({ classic: 2000, yoruba: 100 });
+      expect(Object.keys(s.word_history)).toEqual(['classic', 'yoruba']);
+      expect(s.graduations).toEqual({});
+      expect(s.graduation_fail_ts).toEqual({});
+      localStorage.setItem('sabispell:profile', JSON.stringify({ state: { energy: 2.5 }, version: 2 }));
+      await useProfileStore.persist.rehydrate();
+      expect(useProfileStore.getState().energy).toBe(5);
+    });
   });
 });

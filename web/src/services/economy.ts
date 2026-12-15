@@ -1,9 +1,11 @@
 import { Config } from '../config';
+import { clampSSR } from './ssr';
 import { laterDate } from './streak';
 
 /** b: base coins per correct word at a skill level. */
 export function baseCoinsFor(skill: number): number {
-  return Config.BASE_COINS_FLOOR + Math.floor(skill / Config.BASE_COINS_SKILL_STEP);
+  const safe = clampSSR(Number.isFinite(skill) ? skill : Config.SSR_START);
+  return Config.BASE_COINS_FLOOR + Math.floor(safe / Config.BASE_COINS_SKILL_STEP);
 }
 
 export function hintPrice(skill: number): number {
@@ -69,7 +71,9 @@ export function applyDailyCap(
   dailyDate: string,
   today: string,
 ): { reward: RewardResult; earned: DailyEarned; date: string } {
-  const base = dailyDate === today ? earned : { coins: 0, xp: 0 };
+  // A clock rewind counts as the same day: keep counters and the later date.
+  const date = laterDate(dailyDate, today);
+  const base = date === dailyDate ? earned : { coins: 0, xp: 0 };
   const granted = {
     coins: capOne(reward.coins, base.coins, Config.DAILY_COIN_CAP),
     xp: capOne(reward.xp, base.xp, Config.DAILY_XP_CAP),
@@ -77,7 +81,7 @@ export function applyDailyCap(
   return {
     reward: granted,
     earned: { coins: base.coins + granted.coins, xp: base.xp + granted.xp },
-    date: today,
+    date,
   };
 }
 

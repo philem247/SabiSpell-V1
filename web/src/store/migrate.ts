@@ -10,7 +10,7 @@ export function migrateProfile(persisted: unknown, version: number): Record<stri
   const state: Record<string, unknown> = isObj(persisted) ? { ...persisted } : {};
   if (version < 2) {
     if (!isObj(state.graduation_fail_ts)) state.graduation_fail_ts = {};
-    if (!isNum(state.refill_count)) state.refill_count = 0;
+    if (!(Number.isInteger(state.refill_count) && (state.refill_count as number) >= 0)) state.refill_count = 0;
     if (typeof state.refill_date !== 'string') state.refill_date = '';
     if (typeof state.last_daily_date !== 'string') state.last_daily_date = '';
     if (!(isObj(state.daily_earned) && isNum(state.daily_earned.coins) && isNum(state.daily_earned.xp))) {

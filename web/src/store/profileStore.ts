@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { Config } from '../config';
 import { COLLECTIONS, COLLECTION_IDS } from '../data/collections';
-import { cooldownRemainingMs, processGraduationResult, type GraduationResult } from '../services/graduation';
+import { cooldownRemainingMs, isGraduationUnlocked, processGraduationResult, type GraduationResult } from '../services/graduation';
 import { calculateEnergyRefill, deductEnergy as deductEnergyPips } from '../services/energy';
 import { applyDailyCap, canClaimDaily, hintPrice, refillPrice, type DailyEarned, type RewardResult } from '../services/economy';
 import { clampSSR } from '../services/ssr';
@@ -59,15 +59,21 @@ export function createInitialProfile(now: number = Date.now()): Profile {
   };
 }
 
-// Overlay saved entries onto base, dropping any whose value fails the type check.
-function pickValid<T extends object>(base: T, saved: unknown, isValid: (v: unknown) => boolean): T {
+// Overlay saved entries onto base: only keys base already has (known collections), values that pass the check.
+function pickValid<T extends object>(
+  base: T,
+  saved: unknown,
+  isValid: (v: unknown) => boolean,
+  map: (v: never) => unknown = (v) => v,
+): T {
   const ok =
     saved && typeof saved === 'object'
-      ? Object.entries(saved).filter(([, v]) => isValid(v))
+      ? Object.entries(saved).filter(([k, v]) => Object.hasOwn(COLLECTIONS, k) && isValid(v))
       : [];
-  return { ...base, ...Object.fromEntries(ok) };
+  return { ...base, ...Object.fromEntries(ok.map(([k, v]) => [k, map(v as never)])) };
 }
 
+const isNonNegInt = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0;
 const isNonNegNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0;
 function isEarned(v: unknown): v is DailyEarned {
   return !!v && typeof v === 'object' && isNonNegNum((v as DailyEarned).coins) && isNonNegNum((v as DailyEarned).xp);
@@ -75,7 +81,6 @@ function isEarned(v: unknown): v is DailyEarned {
 
 interface ProfileActions {
   completeOnboarding(username: string, placementSSR: number, now?: number): void;
-  addXPAndCoins(xp: number, coins: number): void;
   spendCoins(amount: number): boolean;
   buyHint(skill: number): boolean;
   applyRoundReward(reward: RewardResult, today?: string): RewardResult;
@@ -84,11 +89,9 @@ interface ProfileActions {
   startRound(collection: CollectionId, now?: number): boolean;
   updateSSR(collection: CollectionId, delta: number): void;
   addWordToHistory(collection: CollectionId, wordId: string): void;
-  deductEnergy(amount: number, now?: number): boolean;
-  refillEnergy(now?: number): void;
   recordPlay(today?: string): void;
   graduate(collection: CollectionId, date?: string): void;
-  completeGraduationExam(collection: CollectionId, score: number, total?: number, now?: number, today?: string): GraduationResult | null;
+  completeGraduationExam(collection: CollectionId, score: number, now?: number, today?: string): GraduationResult | null;
   reset(now?: number): void;
 }
 
@@ -99,10 +102,17 @@ function syncFromStorage(): void {
 
 export const useProfileStore = create<Profile & ProfileActions>()(
   persist(
-    (set, get) => ({
+    (rawSet, get) => {
+      // Every write first reloads storage if another tab changed it, so a stale tab never overwrites it.
+      const set = ((...args: Parameters<typeof rawSet>) => {
+        syncFromStorage();
+        (rawSet as (...a: unknown[]) => void)(...args);
+      }) as typeof rawSet;
+      return {
       ...createInitialProfile(),
 
       completeOnboarding: (username, placementSSR, now = Date.now()) => {
+        syncFromStorage();
         const name = username.trim();
         if (!name || get().hasOnboarded) return;
         const grant = !hasStarterGrant();
@@ -116,9 +126,6 @@ export const useProfileStore = create<Profile & ProfileActions>()(
           last_energy_refill_ts: now,
         }));
       },
-
-      addXPAndCoins: (xp, coins) =>
-        set((s) => ({ xp: Math.max(0, s.xp + xp), coins: Math.max(0, s.coins + coins) })),
 
       spendCoins: (amount) => {
         if (!Number.isInteger(amount) || amount < 0) return false;
@@ -136,6 +143,7 @@ export const useProfileStore = create<Profile & ProfileActions>()(
 
       applyRoundReward: (reward, today = todayISO()) => {
         let granted: RewardResult = { xp: 0, coins: 0 };
+        if (!isNonNegInt(reward.xp) || !isNonNegInt(reward.coins)) return granted;
         set((s) => {
           const r = applyDailyCap(reward, s.daily_earned, s.daily_date, today);
           granted = r.reward;
@@ -165,17 +173,19 @@ export const useProfileStore = create<Profile & ProfileActions>()(
         set((s) => {
           const natural = calculateEnergyRefill(s.energy, s.last_energy_refill_ts, now);
           const keepNatural = { energy: natural.energy, last_energy_refill_ts: natural.lastRefillTs };
-          const used = s.refill_date === today ? s.refill_count : 0;
+          // A clock rewind counts as the same day.
+          const day = laterDate(s.refill_date, today);
+          const used = day === s.refill_date ? s.refill_count : 0;
           if (natural.energy > Config.REFILL_MAX_ENERGY || used >= Config.REFILL_MAX_PER_DAY) return keepNatural;
           const price = refillPrice(skill);
-          if (s.coins < price) return keepNatural;
+          if (!Number.isInteger(price) || price < 0 || s.coins < price) return keepNatural;
           ok = true;
           return {
             coins: s.coins - price,
             energy: Config.ENERGY_CAP,
             last_energy_refill_ts: now,
             refill_count: used + 1,
-            refill_date: today,
+            refill_date: day,
           };
         });
         return ok;
@@ -211,19 +221,6 @@ export const useProfileStore = create<Profile & ProfileActions>()(
           };
         }),
 
-      deductEnergy: (amount, now = Date.now()) => {
-        const { energy, last_energy_refill_ts } = get();
-        const r = deductEnergyPips(energy, amount, last_energy_refill_ts, now);
-        set({ energy: r.energy, last_energy_refill_ts: r.lastRefillTs });
-        return r.success;
-      },
-
-      refillEnergy: (now = Date.now()) =>
-        set((s) => {
-          const r = calculateEnergyRefill(s.energy, s.last_energy_refill_ts, now);
-          return { energy: r.energy, last_energy_refill_ts: r.lastRefillTs };
-        }),
-
       recordPlay: (today = todayISO()) =>
         set((s) => ({
           daily_streak: nextStreak(s.daily_streak, s.last_played_date, today),
@@ -240,15 +237,15 @@ export const useProfileStore = create<Profile & ProfileActions>()(
       completeGraduationExam: (
         collection,
         score,
-        total = Config.GRADUATION_EXAM_WORDS,
         now = Date.now(),
         today = todayISO(),
       ) => {
         syncFromStorage();
         if (!Object.hasOwn(COLLECTIONS, collection)) return null;
         const s = get();
+        if (!isGraduationUnlocked(s.word_history[collection])) return null;
         if (cooldownRemainingMs(s.graduation_fail_ts[collection], now) > 0) return null;
-        const result = processGraduationResult(score, total);
+        const result = processGraduationResult(score, Config.GRADUATION_EXAM_WORDS);
         const firstTime = !s.graduations[collection];
         if (!result.passed) {
           if (firstTime) set({ graduation_fail_ts: { ...s.graduation_fail_ts, [collection]: now } });
@@ -266,7 +263,8 @@ export const useProfileStore = create<Profile & ProfileActions>()(
       },
 
       reset: (now = Date.now()) => set(createInitialProfile(now)),
-    }),
+      };
+    },
     {
       name: Config.STORAGE_KEYS.PROFILE,
       version: PROFILE_VERSION,
@@ -274,13 +272,23 @@ export const useProfileStore = create<Profile & ProfileActions>()(
       storage: createJSONStorage(() => safeStorage),
       // Deep-merge per-collection maps so a stored profile lacking a newer collection still gets its defaults. Null top-level values are ignored so corrupt data cannot override defaults.
       merge: (persisted, current) => {
-        const saved = Object.fromEntries(
-          Object.entries((persisted ?? {}) as Record<string, unknown>).filter(([, value]) => value != null),
+        const raw = (persisted && typeof persisted === 'object' ? persisted : {}) as Record<string, unknown>;
+        // Only keys of the initial profile, scalars type-checked against it; anything else is dropped.
+        const scalars = Object.fromEntries(
+          Object.entries(current)
+            .filter(([k, base]) => {
+              const v = raw[k];
+              if (k === 'energy') return isNonNegInt(v) && v <= Config.ENERGY_CAP;
+              if (typeof base === 'number') return isNonNegNum(v);
+              return (typeof base === 'string' || typeof base === 'boolean') && typeof v === typeof base;
+            })
+            .map(([k]) => [k, raw[k]]),
         ) as Partial<Profile>;
+        const saved = raw as Partial<Profile>;
         return {
           ...current,
-          ...saved,
-          ssr: pickValid(current.ssr, saved.ssr, (v) => typeof v === 'number' && Number.isFinite(v)),
+          ...scalars,
+          ssr: pickValid(current.ssr, saved.ssr, (v) => typeof v === 'number' && Number.isFinite(v), clampSSR),
           word_history: pickValid(
             current.word_history,
             saved.word_history,
@@ -293,13 +301,7 @@ export const useProfileStore = create<Profile & ProfileActions>()(
             (v) => typeof v === 'number' && Number.isFinite(v),
           ),
           daily_earned: isEarned(saved.daily_earned) ? { ...saved.daily_earned } : { ...current.daily_earned },
-          refill_count:
-            typeof saved.refill_count === 'number' && Number.isInteger(saved.refill_count) && saved.refill_count >= 0
-              ? saved.refill_count
-              : current.refill_count,
-          refill_date: typeof saved.refill_date === 'string' ? saved.refill_date : current.refill_date,
-          last_daily_date: typeof saved.last_daily_date === 'string' ? saved.last_daily_date : current.last_daily_date,
-          daily_date: typeof saved.daily_date === 'string' ? saved.daily_date : current.daily_date,
+          refill_count: isNonNegInt(saved.refill_count) ? saved.refill_count : current.refill_count,
         };
       },
     },

@@ -140,3 +140,20 @@ describe('canClaimDaily', () => {
     expect(canClaimDaily('2026-11-12', 'bad')).toBe(false);
   });
 });
+
+describe('non-finite and out-of-range skill', () => {
+  it('maps NaN to the start SSR and clamps the range', () => {
+    expect(baseCoinsFor(NaN)).toBe(baseCoinsFor(1100));
+    expect(baseCoinsFor(-2000)).toBe(baseCoinsFor(100));
+    expect(baseCoinsFor(99999)).toBe(baseCoinsFor(2000));
+    expect(refillPrice(NaN)).toBeGreaterThan(0);
+  });
+});
+
+describe('applyDailyCap clock rewind', () => {
+  it('keeps counters and the later date when today is before the stored date', () => {
+    const r = applyDailyCap({ xp: 40, coins: 20 }, { coins: 600, xp: 1200 }, '2026-11-13', '2026-11-10');
+    expect(r.reward).toEqual({ xp: 10, coins: 5 });
+    expect(r.date).toBe('2026-11-13');
+  });
+});
