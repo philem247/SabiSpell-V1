@@ -40,6 +40,23 @@ describe('index.css accessibility base', () => {
     expect(css).toMatch(/h1\[tabindex=["']?-1["']?\]:focus\s*\{\s*outline:\s*none/);
   });
 
+  it('defines feedback animations only when motion is allowed', () => {
+    const at = css.indexOf('@media (prefers-reduced-motion: no-preference)');
+    expect(at).toBeGreaterThan(-1);
+    for (const name of ['pop', 'flip', 'shake', 'reveal', 'flame', 'promote', 'fade', 'slide']) {
+      expect(css.indexOf(`.anim-${name}`)).toBeGreaterThan(at);
+    }
+    // Only transform and opacity are animated.
+    const block = css.slice(at);
+    for (const [, body] of block.matchAll(/@keyframes sabi-[a-z]+\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}/g)) {
+      expect(body.replace(/transform|opacity/g, '')).not.toMatch(/[a-z-]+:\s/);
+    }
+  });
+
+  it('data-still switches motion off', () => {
+    expect(css).toMatch(/\[data-still\] \*[^{]*\{[^}]*animation:\s*none/);
+  });
+
   it('handles reduced motion from the OS and from the in-app flag', () => {
     expect(css).toContain('@media (prefers-reduced-motion: reduce)');
     expect(css).toContain(':root[data-reduce-motion="true"]');
