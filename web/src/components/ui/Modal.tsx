@@ -39,7 +39,8 @@ let prevOverflow = '';
 
 function lockPage(host: Element): () => void {
   const held = [...document.body.children].filter(
-    (el) => el !== host && (inertHolds.has(el) || !el.hasAttribute('inert')),
+    (el) =>
+      el !== host && !el.hasAttribute('data-live-region') && (inertHolds.has(el) || !el.hasAttribute('inert')),
   );
   held.forEach((el) => {
     const n = inertHolds.get(el) ?? 0;

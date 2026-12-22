@@ -37,7 +37,6 @@ export default function Shell() {
           <Outlet />
         </main>
       </div>
-      {/* Known limitation: Modal makes the whole React root inert while Help is open, so status regions do not announce during the dialog. */}
       <Modal
         open={helpOpen}
         title="How to play"
