@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes, useParams } from 'react-router';
 import { COLLECTIONS } from '../data/collections';
+import SettingsScreen from '../screens/SettingsScreen';
 import { useProfileStore } from '../store/profileStore';
 import PlaceholderScreen from './PlaceholderScreen';
 import RequireOnboarded from './RequireOnboarded';
@@ -29,7 +30,7 @@ export default function AppRoutes() {
           <Route path="/result" element={<PlaceholderScreen title="Round result" />} />
           <Route path="/dashboard" element={<PlaceholderScreen title="Home" />} />
           <Route path="/profile" element={<PlaceholderScreen title="Profile" />} />
-          <Route path="/settings" element={<PlaceholderScreen title="Settings" />} />
+          <Route path="/settings" element={<SettingsScreen />} />
           <Route path="/graduation" element={<PlaceholderScreen title="Graduation" />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
