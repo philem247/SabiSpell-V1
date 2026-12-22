@@ -22,6 +22,7 @@ export interface Profile {
   daily_streak: number;
   last_played_date: string;
   word_history: Record<CollectionId, string[]>;
+  missed_words: Record<CollectionId, string[]>;
   energy: number;
   last_energy_refill_ts: number;
   graduations: Partial<Record<CollectionId, string>>;
@@ -47,6 +48,7 @@ export function createInitialProfile(now: number = Date.now()): Profile {
     daily_streak: 0,
     last_played_date: '',
     word_history: perCollection(() => []),
+    missed_words: perCollection(() => []),
     energy: Config.ENERGY_CAP,
     last_energy_refill_ts: now,
     graduations: {},
@@ -89,6 +91,7 @@ interface ProfileActions {
   startRound(collection: CollectionId, now?: number): boolean;
   updateSSR(collection: CollectionId, delta: number): void;
   addWordToHistory(collection: CollectionId, wordId: string): void;
+  updateMissed(collection: CollectionId, wordId: string, missed: boolean): void;
   recordPlay(today?: string): void;
   graduate(collection: CollectionId, date?: string): void;
   completeGraduationExam(collection: CollectionId, score: number, now?: number, today?: string): GraduationResult | null;
@@ -221,6 +224,16 @@ export const useProfileStore = create<Profile & ProfileActions>()(
           };
         }),
 
+      updateMissed: (collection, wordId, missed) =>
+        set((s) => {
+          if (!Object.hasOwn(COLLECTIONS, collection)) return {};
+          const list = s.missed_words[collection];
+          const next = missed
+            ? capHistory(updateWordHistory(list, wordId), Config.MISSED_WORDS_CAP)
+            : list.filter((id) => id !== wordId);
+          return { missed_words: { ...s.missed_words, [collection]: next } };
+        }),
+
       recordPlay: (today = todayISO()) =>
         set((s) => ({
           daily_streak: nextStreak(s.daily_streak, s.last_played_date, today),
@@ -292,6 +305,11 @@ export const useProfileStore = create<Profile & ProfileActions>()(
           word_history: pickValid(
             current.word_history,
             saved.word_history,
+            (v) => Array.isArray(v) && v.every((x) => typeof x === 'string'),
+          ),
+          missed_words: pickValid(
+            current.missed_words,
+            saved.missed_words,
             (v) => Array.isArray(v) && v.every((x) => typeof x === 'string'),
           ),
           graduations: pickValid(current.graduations, saved.graduations, (v) => typeof v === 'string'),
