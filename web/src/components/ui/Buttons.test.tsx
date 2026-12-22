@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { useProfileStore } from '../../store/profileStore';
 import Button from './Button';
 import IconButton from './IconButton';
 import TextButton from './TextButton';
@@ -33,9 +34,20 @@ describe('Button', () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
-  it('hint variant shows its coin price in the accessible name', () => {
-    render(<Button variant="hint" price={5} />);
-    expect(screen.getByRole('button', { name: 'Hint · 5 coins' })).toBeInTheDocument();
+  it.each([100, 1100, 1900])('hint variant at skill %i shows exactly what buyHint charges', (skill) => {
+    useProfileStore.setState({ coins: 100 });
+    render(<Button variant="hint" skill={skill} />);
+    useProfileStore.getState().buyHint(skill);
+    const charged = 100 - useProfileStore.getState().coins;
+    expect(screen.getByRole('button', { name: `Hint · ${charged} coins` })).toBeInTheDocument();
+  });
+
+  it('aria-disabled looks disabled but keeps focus', () => {
+    render(<Button variant="hint" skill={1100} aria-disabled />);
+    const btn = screen.getByRole('button');
+    btn.focus();
+    expect(btn).toHaveFocus();
+    expect(btn.className).toContain('aria-disabled:bg-border');
   });
 });
 
