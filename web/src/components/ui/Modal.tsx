@@ -100,7 +100,8 @@ export default function Modal({
     const onKeyDown = (e: KeyboardEvent) => {
       if (!top()) return;
       if (e.key === 'Escape') {
-        if (e.isComposing) return;
+        // defaultPrevented: this Esc was already used, for example by the field that just opened this modal.
+        if (e.isComposing || e.defaultPrevented) return;
         e.preventDefault();
         safeRef.current();
         return;
