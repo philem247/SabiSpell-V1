@@ -104,6 +104,36 @@ describe('Shell', () => {
     }
   });
 
+  it('/play has no nav, and Close comes before Help', () => {
+    renderAt('/play/classic');
+    expect(screen.queryByRole('navigation')).toBeNull();
+    const names = within(screen.getByRole('banner')).getAllByRole('button').map((b) => b.getAttribute('aria-label'));
+    expect(names).toEqual(['Close', 'Help']);
+  });
+
+  it('Close leaves at once before a round, and asks during one', async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderAt('/play/classic');
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Collections' })).toBeInTheDocument();
+    unmount();
+    renderAt('/play/classic');
+    await user.click(screen.getByRole('button', { name: 'Start round' }));
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.getByRole('dialog', { name: 'Leave this round?' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Keep playing' }));
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+  });
+
+  it('slides into the round and result, fades elsewhere', () => {
+    const wrapper = () => screen.getByRole('main').firstElementChild!.className;
+    const { unmount } = renderAt('/play/classic');
+    expect(wrapper()).toContain('anim-slide');
+    unmount();
+    renderAt('/collections');
+    expect(wrapper()).toContain('anim-fade');
+  });
+
   it('shows the nav when onboarded', () => {
     renderAt('/dashboard');
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument();

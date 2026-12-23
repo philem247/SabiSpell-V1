@@ -195,7 +195,8 @@ export default function RoundScreen({ collection, practice }: { collection: Coll
         onSafeAction={() => g.setLeaveOpen(false)}
       >
         <Button onClick={() => g.setLeaveOpen(false)}>Keep playing</Button>
-        <Button variant="secondary" onClick={() => navigate('/collections')}>
+        {/* A finished round is saved on unmount, so show its result. */}
+        <Button variant="secondary" onClick={() => navigate(isRoundFinished(g) ? '/result' : '/collections')}>
           Leave round
         </Button>
       </Modal>

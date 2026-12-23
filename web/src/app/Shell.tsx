@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Outlet, useLocation } from 'react-router';
+import { Outlet, useLocation, useNavigate } from 'react-router';
 import LiveRegion, { ResultStatus } from '../components/LiveRegion';
 import MainNav from '../components/nav/MainNav';
 import SkipLink from '../components/SkipLink';
@@ -9,6 +9,7 @@ import Modal from '../components/ui/Modal';
 import Wordmark from '../components/Wordmark';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { useRouteFocus } from '../hooks/useRouteFocus';
+import { useGameStore } from '../store/gameStore';
 import { useProfileStore } from '../store/profileStore';
 
 export default function Shell() {
@@ -18,14 +19,21 @@ export default function Shell() {
   const helpRef = useRef<HTMLButtonElement>(null);
   const hasOnboarded = useProfileStore((s) => s.hasOnboarded);
   const { pathname } = useLocation();
-  const showNav = hasOnboarded && pathname !== '/onboarding' && pathname !== '/placement';
+  const navigate = useNavigate();
+  const inRound = pathname.startsWith('/play/');
+  const showNav = hasOnboarded && !inRound && pathname !== '/onboarding' && pathname !== '/placement';
   const close = () => setHelpOpen(false);
+  const leave = () => {
+    const { phase, setLeaveOpen } = useGameStore.getState();
+    if (phase === 'idle') navigate('/collections');
+    else setLeaveOpen(true); // RoundScreen owns the dialog
+  };
   return (
     <div className="min-h-dvh md:bg-page-tint">
       <SkipLink />
       <div className={`mx-auto grid min-h-dvh max-w-md grid-rows-[auto_1fr] bg-background md:max-w-2xl lg:max-w-6xl ${showNav ? 'lg:grid-cols-[14rem_1fr]' : 'lg:grid-cols-1'}`}>
         <header className={`flex items-center justify-between pb-2 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-3 ${showNav ? 'lg:col-span-2' : ''} [@media(display-mode:standalone)]:pt-[max(2.75rem,env(safe-area-inset-top))]`}>
-          <Wordmark size={28} />
+          {inRound ? <IconButton icon="close" label="Close" onClick={leave} /> : <Wordmark size={28} />}
           <IconButton ref={helpRef} icon="help" label="Help" onClick={() => setHelpOpen(true)} />
         </header>
         {showNav && <MainNav />}
@@ -34,7 +42,9 @@ export default function Shell() {
           tabIndex={-1}
           className={`px-4 outline-none ${showNav ? 'pb-[calc(7rem+env(safe-area-inset-bottom))] lg:col-start-2 lg:row-start-2 lg:pb-8' : 'pb-8'}`}
         >
-          <Outlet />
+          <div key={pathname} className={inRound || pathname === '/result' ? 'anim-slide' : 'anim-fade'}>
+            <Outlet />
+          </div>
         </main>
       </div>
       <Modal

@@ -105,6 +105,19 @@ describe('RoundScreen', () => {
     expect(profile().energy).toBe(4);
   });
 
+  it('leaving a finished round goes to the result screen', () => {
+    renderAt();
+    click('Start round');
+    for (let i = 1; i <= 5; i++) {
+      spellRight();
+      if (i < 5) click('Next word');
+    }
+    click('Close');
+    click('Leave round');
+    expect(screen.getByRole('heading', { level: 1, name: 'Round result' })).toBeInTheDocument();
+    expect(game()).toMatchObject({ isComplete: true, sessionScore: 5 });
+  }, 20_000);
+
   it('counts down, pauses in a dialog, warns at 10 seconds and checks at zero', async () => {
     vi.useFakeTimers();
     renderAt();
