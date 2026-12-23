@@ -120,7 +120,7 @@ export default function RoundScreen({ collection, practice }: { collection: Coll
   const number = g.sessionWords.length;
   const problem = g.phase === 'playing' ? hintProblem() : null;
   return (
-    <section className="flex flex-col gap-1.5 py-1">
+    <section className="flex flex-col gap-1.5 py-1 md:flex-1 md:gap-3 lg:pt-3">
       <h1 id="word-heading" ref={headingRef} tabIndex={-1} className="sr-only">
         {`${g.practice ? 'Practice' : 'Spelling round'}, word ${number} of ${g.total}`}
       </h1>
@@ -134,7 +134,7 @@ export default function RoundScreen({ collection, practice }: { collection: Coll
               {`${g.secondsLeft}s`}
             </span>
           )}
-          {!g.practice && <Chip variant="coins" value={coins} />}
+          {!g.practice && <Chip variant="coins" value={coins} className="lg:hidden" />}
         </div>
         <div
           role="progressbar"

@@ -31,6 +31,15 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('SpellingPad', () => {
+  it('shows the keyboard shortcut line only with physical typing', () => {
+    const { unmount } = render(<Harness word={omi} />);
+    expect(screen.queryByText(/Enter to check/)).toBeNull();
+    unmount();
+    mouseDevice();
+    render(<Harness word={omi} />);
+    expect(screen.getByText('Enter to check, Space to replay, Esc to leave')).toBeInTheDocument();
+  });
+
   it('spells by tapping, echoes letters, and submits a full answer', async () => {
     const user = userEvent.setup();
     render(<Harness word={omi} />);

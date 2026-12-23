@@ -64,7 +64,7 @@ export default function WordFeedback({ item, skill, practice, isLast, spellStrea
   );
 
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-6rem)] w-full max-w-xl flex-col items-center gap-3 text-center">
+    <div className="mx-auto flex min-h-[calc(100dvh-6rem)] lg:min-h-[calc(100dvh-7rem)] w-full max-w-xl flex-col items-center gap-3 text-center">
       <Mascot pose={isCorrect ? 'happy' : 'sad'} size={144} decorative />
       <h2
         ref={headingRef}

@@ -120,7 +120,7 @@ export default function PlacementScreen() {
 
   const total = Config.PLACEMENT_WORDS;
   return (
-    <section data-still="" className={`${SCREEN} max-w-xl gap-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:max-w-5xl`}>
+    <section data-still="" className={`${SCREEN} max-w-xl gap-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:max-w-2xl lg:max-w-[76rem]`}>
       <div className="flex items-center gap-3">
         <IconButton icon="close" label="Close" onClick={() => setLeaving(true)} />
         <div

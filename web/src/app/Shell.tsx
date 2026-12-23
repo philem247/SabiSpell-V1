@@ -27,6 +27,10 @@ export default function Shell() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const inRound = pathname.startsWith('/play/');
+  // The round and the placement test use the whole width on desktop.
+  const wide = inRound || pathname === '/placement';
+  const coins = useProfileStore((s) => s.coins);
+  const scoring = useGameStore((s) => s.phase === 'playing' && !s.practice);
   const bare = pathname === '/onboarding' || pathname === '/placement'; // full-screen flows: no header
   const showNav = hasOnboarded && !inRound && pathname !== '/result' && pathname !== '/onboarding' && pathname !== '/placement';
   const close = () => setHelpOpen(false);
@@ -36,23 +40,25 @@ export default function Shell() {
     else setLeaveOpen(true); // RoundScreen owns the dialog
   };
   return (
-    <div className="min-h-dvh md:bg-page-tint">
+    <div className={`min-h-dvh md:bg-page-tint ${wide ? 'lg:bg-brand-50 lg:[--color-background:var(--color-brand-50)]' : ''}`}>
       <SkipLink />
-      <div className={`mx-auto grid min-h-dvh max-w-md ${bare ? 'grid-rows-[1fr]' : 'grid-rows-[auto_1fr]'} bg-background md:max-w-2xl lg:max-w-6xl ${showNav ? 'lg:grid-cols-[14rem_1fr]' : 'lg:grid-cols-1'}`}>
-        {!bare && <header className={`flex items-center justify-between ${inRound ? 'gap-2 pb-1 pt-2' : 'pb-2 pt-3'} pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] ${showNav ? 'lg:col-span-2' : ''} [@media(display-mode:standalone)]:pt-[max(2.75rem,env(safe-area-inset-top))]`}>
+      <div className={`mx-auto grid min-h-dvh max-w-md ${bare ? 'grid-rows-[1fr]' : 'grid-rows-[auto_1fr]'} bg-background md:max-w-2xl ${wide ? 'lg:max-w-none' : 'lg:max-w-6xl'} ${showNav ? 'lg:grid-cols-[14rem_1fr]' : 'lg:grid-cols-1'}`}>
+        {!bare && <header className={`flex items-center justify-between ${inRound ? 'gap-2 pb-1 pt-2 lg:bg-surface lg:py-3.5 lg:pl-8 lg:pr-8' : 'pb-2 pt-3'} pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] ${showNav ? 'lg:col-span-2' : ''} [@media(display-mode:standalone)]:pt-[max(2.75rem,env(safe-area-inset-top))]`}>
           {inRound ? <IconButton icon="close" label="Close" onClick={leave} /> : <Wordmark size={28} />}
           {/* ponytail: refill is read at render, no ticking clock; add one if the header must count up live. */}
           {inRound && <EnergyPips compact energy={calculateEnergyRefill(energy, refillTs, Date.now()).energy} />}
           <IconButton ref={helpRef} icon="help" label="Help" onClick={() => setHelpOpen(true)} />
+          {/* Desktop only; below lg the round's progress row shows it. */}
+          {inRound && scoring && <Chip variant="coins" value={coins} className="max-lg:hidden" />}
           {inRound && <Chip variant="streak" value={dayStreak} />}
         </header>}
         {showNav && <MainNav />}
         <main
           id="main"
           tabIndex={-1}
-          className={`px-4 outline-none ${showNav ? 'pb-[calc(7rem+env(safe-area-inset-bottom))] lg:col-start-2 lg:row-start-2 lg:pb-8' : inRound ? 'pb-3' : bare ? '' : 'pb-8'}`}
+          className={`px-4 outline-none ${showNav ? 'pb-[calc(7rem+env(safe-area-inset-bottom))] lg:col-start-2 lg:row-start-2 lg:pb-8' : inRound ? 'pb-3 md:flex md:flex-col lg:mx-auto lg:w-full lg:max-w-[78rem]' : bare ? '' : 'pb-8'}`}
         >
-          <div key={pathname} className={inRound || pathname === '/result' ? 'anim-slide' : 'anim-fade'}>
+          <div key={pathname} className={inRound ? 'anim-slide md:flex md:flex-1 md:flex-col' : pathname === '/result' ? 'anim-slide' : 'anim-fade'}>
             <Outlet />
           </div>
         </main>

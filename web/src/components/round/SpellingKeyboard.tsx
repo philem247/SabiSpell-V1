@@ -70,7 +70,7 @@ export default function SpellingKeyboard({ yoruba, onLetter, onTone, onDelete, l
     >
       <span
         className={cx(
-          'grid min-h-11 w-full place-items-center rounded-md border-2 text-xl font-extrabold shadow-[0_3px_0_var(--shade)] transition-transform duration-60 group-active:translate-y-0.5 group-data-lit:translate-y-0.5 group-data-lit:bg-brand-100',
+          'grid min-h-11 md:min-h-14 w-full place-items-center rounded-md border-2 text-xl font-extrabold shadow-[0_3px_0_var(--shade)] transition-transform duration-60 group-active:translate-y-0.5 group-data-lit:translate-y-0.5 group-data-lit:bg-brand-100',
           isTone(key) || DOTTED.includes(key)
             ? 'border-gold-600 bg-gold-100 text-ink [--shade:var(--color-gold-600)]'
             : cx('border-border-strong text-ink [--shade:var(--color-border-strong)]', key === 'delete' ? 'bg-border ' : 'bg-surface'),

@@ -26,7 +26,7 @@ export default function SpeakerPanel({ failed, onReplay, clue }: SpeakerPanelPro
           onMouseDown={(e) => e.preventDefault()}
           className="group flex min-w-20 flex-col items-center gap-0.5 rounded-lg text-sm font-bold text-muted"
         >
-          <span className="grid size-18 place-items-center rounded-full bg-brand-600 text-white shadow-chunky transition-transform duration-100 group-active:translate-y-0.5">
+          <span className="grid size-18 md:size-24 place-items-center rounded-full bg-brand-600 text-white shadow-chunky transition-transform duration-100 group-active:translate-y-0.5">
             <Icon name="speaker" size={36} />
           </span>
           {failed ? 'Retry' : 'Play word again'}
