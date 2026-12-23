@@ -27,6 +27,7 @@ export default function Shell() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const inRound = pathname.startsWith('/play/');
+  const bare = pathname === '/onboarding'; // full-screen welcome: no header
   const showNav = hasOnboarded && !inRound && pathname !== '/result' && pathname !== '/onboarding' && pathname !== '/placement';
   const close = () => setHelpOpen(false);
   const leave = () => {
@@ -37,19 +38,19 @@ export default function Shell() {
   return (
     <div className="min-h-dvh md:bg-page-tint">
       <SkipLink />
-      <div className={`mx-auto grid min-h-dvh max-w-md grid-rows-[auto_1fr] bg-background md:max-w-2xl lg:max-w-6xl ${showNav ? 'lg:grid-cols-[14rem_1fr]' : 'lg:grid-cols-1'}`}>
-        <header className={`flex items-center justify-between ${inRound ? 'gap-2 pb-1 pt-2' : 'pb-2 pt-3'} pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] ${showNav ? 'lg:col-span-2' : ''} [@media(display-mode:standalone)]:pt-[max(2.75rem,env(safe-area-inset-top))]`}>
+      <div className={`mx-auto grid min-h-dvh max-w-md ${bare ? 'grid-rows-[1fr]' : 'grid-rows-[auto_1fr]'} bg-background md:max-w-2xl lg:max-w-6xl ${showNav ? 'lg:grid-cols-[14rem_1fr]' : 'lg:grid-cols-1'}`}>
+        {!bare && <header className={`flex items-center justify-between ${inRound ? 'gap-2 pb-1 pt-2' : 'pb-2 pt-3'} pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] ${showNav ? 'lg:col-span-2' : ''} [@media(display-mode:standalone)]:pt-[max(2.75rem,env(safe-area-inset-top))]`}>
           {inRound ? <IconButton icon="close" label="Close" onClick={leave} /> : <Wordmark size={28} />}
           {/* ponytail: refill is read at render, no ticking clock; add one if the header must count up live. */}
           {inRound && <EnergyPips compact energy={calculateEnergyRefill(energy, refillTs, Date.now()).energy} />}
           <IconButton ref={helpRef} icon="help" label="Help" onClick={() => setHelpOpen(true)} />
           {inRound && <Chip variant="streak" value={dayStreak} />}
-        </header>
+        </header>}
         {showNav && <MainNav />}
         <main
           id="main"
           tabIndex={-1}
-          className={`px-4 outline-none ${showNav ? 'pb-[calc(7rem+env(safe-area-inset-bottom))] lg:col-start-2 lg:row-start-2 lg:pb-8' : inRound ? 'pb-3' : 'pb-8'}`}
+          className={`px-4 outline-none ${showNav ? 'pb-[calc(7rem+env(safe-area-inset-bottom))] lg:col-start-2 lg:row-start-2 lg:pb-8' : inRound ? 'pb-3' : bare ? '' : 'pb-8'}`}
         >
           <div key={pathname} className={inRound || pathname === '/result' ? 'anim-slide' : 'anim-fade'}>
             <Outlet />

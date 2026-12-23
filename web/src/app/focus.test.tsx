@@ -59,7 +59,7 @@ describe('focus management', () => {
   it('does not steal focus on a cold-load redirect from /', () => {
     useProfileStore.setState({ hasOnboarded: false });
     renderAt('/');
-    expect(screen.getByRole('heading', { level: 1, name: 'Welcome to SabiSpell' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Spell better. Level up.' })).toBeInTheDocument();
     expect(document.activeElement).toBe(document.body);
   });
 

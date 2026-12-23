@@ -7,9 +7,10 @@ interface UsernameInputProps {
   onChange(value: string): void;
   error?: string;
   label?: string;
+  placeholder?: string;
 }
 
-export default function UsernameInput({ value, onChange, error, label = 'Username' }: UsernameInputProps) {
+export default function UsernameInput({ value, onChange, error, label = 'Username', placeholder }: UsernameInputProps) {
   const id = useId();
   const errorId = `${id}-error`;
   return (
@@ -21,6 +22,7 @@ export default function UsernameInput({ value, onChange, error, label = 'Usernam
         id={id}
         type="text"
         value={value}
+        placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
         autoComplete="username"
         autoCapitalize="none"
@@ -29,7 +31,7 @@ export default function UsernameInput({ value, onChange, error, label = 'Usernam
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}
         className={cx(
-          'min-h-12 rounded-lg border-2 bg-surface px-4 text-base text-ink',
+          'min-h-14 rounded-lg border-2 border-b-4 bg-surface px-4 text-base text-ink placeholder:text-muted',
           error ? 'border-danger-text' : 'border-border-strong',
         )}
       />

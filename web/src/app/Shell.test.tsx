@@ -92,16 +92,23 @@ describe('Shell', () => {
 
   it('hides the nav before onboarding but keeps header, Help and status regions', () => {
     useProfileStore.setState({ hasOnboarded: false });
-    for (const path of ['/onboarding', '/placement']) {
-      const { unmount } = renderAt(path);
-      expect(screen.queryByRole('navigation')).toBeNull();
-      expect(screen.getByRole('button', { name: 'Help' })).toBeInTheDocument();
-      expect(screen.getAllByRole('status')).toHaveLength(2);
-      expect(screen.getByRole('banner').className).not.toContain('lg:col-span-2');
-      expect(screen.getByRole('main').className).not.toContain('lg:col-start-2');
-      expect(screen.getByRole('banner').parentElement!.className).not.toContain('14rem');
-      unmount();
-    }
+    renderAt('/placement');
+    expect(screen.queryByRole('navigation')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Help' })).toBeInTheDocument();
+    expect(screen.getAllByRole('status')).toHaveLength(2);
+    expect(screen.getByRole('banner').className).not.toContain('lg:col-span-2');
+    expect(screen.getByRole('main').className).not.toContain('lg:col-start-2');
+    expect(screen.getByRole('banner').parentElement!.className).not.toContain('14rem');
+  });
+
+  it('/onboarding has no header or nav but keeps the skip link and status regions', () => {
+    useProfileStore.setState({ hasOnboarded: false });
+    renderAt('/onboarding');
+    expect(screen.queryByRole('banner')).toBeNull();
+    expect(screen.queryByRole('navigation')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Skip to main content' })).toBeInTheDocument();
+    expect(screen.getAllByRole('status')).toHaveLength(2);
+    expect(screen.getByRole('main').parentElement!.className).not.toContain('grid-rows-[auto_1fr]');
   });
 
   it('/play has no nav, and Close comes before Help', () => {

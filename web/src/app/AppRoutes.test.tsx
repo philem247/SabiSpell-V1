@@ -20,7 +20,7 @@ beforeEach(() => {
 describe('route guard', () => {
   it('sends a new player from / to onboarding', () => {
     renderAt('/');
-    expect(screen.getByRole('heading', { level: 1, name: 'Welcome to SabiSpell' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Spell better. Level up.' })).toBeInTheDocument();
   });
 
   it('sends an onboarded player from / to the dashboard', () => {
@@ -31,7 +31,7 @@ describe('route guard', () => {
 
   it('keeps a new player out of guarded routes', () => {
     renderAt('/collections');
-    expect(screen.getByRole('heading', { level: 1, name: 'Welcome to SabiSpell' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Spell better. Level up.' })).toBeInTheDocument();
   });
 
   it('lets a new player reach placement', () => {
