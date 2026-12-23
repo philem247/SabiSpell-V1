@@ -27,22 +27,26 @@ interface SpellingKeyboardProps {
 
 export default function SpellingKeyboard({ yoruba, onLetter, onTone, onDelete, lit, hiddenFromAT }: SpellingKeyboardProps) {
   const rows: string[][] = yoruba ? [[...DOTTED, ...TONES], ...LATIN] : LATIN;
-  const [tabKey, setTabKey] = useState(rows[0][0]);
+  const [lastKey, setTabKey] = useState(rows[0][0]);
+  // Accessible input: the text field cannot type the Yoruba keys, so their row stays exposed.
+  const partial = hiddenFromAT && yoruba;
+  const open = hiddenFromAT ? (partial ? rows.slice(0, 1) : []) : rows;
+  const tabKey = open.flat().includes(lastKey) ? lastKey : open[0]?.[0];
   const groupRef = useRef<HTMLDivElement>(null);
 
   const moveFocus = (e: KeyboardEvent) => {
     const key = (e.target as HTMLElement).closest<HTMLElement>('[data-key]')?.dataset.key;
-    const r = rows.findIndex((row) => row.includes(key ?? ''));
+    const r = open.findIndex((row) => row.includes(key ?? ''));
     if (r < 0) return; // delete is its own tab stop
-    const c = rows[r].indexOf(key!);
+    const c = open[r].indexOf(key!);
     const clampTo = (row: string[], i: number) => row[Math.min(row.length - 1, Math.max(0, i))];
     const targets: Record<string, () => string> = {
-      ArrowLeft: () => clampTo(rows[r], c - 1),
-      ArrowRight: () => clampTo(rows[r], c + 1),
-      ArrowUp: () => clampTo(rows[Math.max(0, r - 1)], c),
-      ArrowDown: () => clampTo(rows[Math.min(rows.length - 1, r + 1)], c),
-      Home: () => rows[r][0],
-      End: () => rows[r][rows[r].length - 1],
+      ArrowLeft: () => clampTo(open[r], c - 1),
+      ArrowRight: () => clampTo(open[r], c + 1),
+      ArrowUp: () => clampTo(open[Math.max(0, r - 1)], c),
+      ArrowDown: () => clampTo(open[Math.min(open.length - 1, r + 1)], c),
+      Home: () => open[r][0],
+      End: () => open[r][open[r].length - 1],
     };
     if (!Object.hasOwn(targets, e.key)) return;
     e.preventDefault();
@@ -59,7 +63,7 @@ export default function SpellingKeyboard({ yoruba, onLetter, onTone, onDelete, l
       data-key={key}
       data-lit={lit === key || undefined}
       aria-label={label}
-      tabIndex={tabbable && !hiddenFromAT ? 0 : -1}
+      tabIndex={tabbable && (!hiddenFromAT || key === tabKey) ? 0 : -1}
       onFocus={() => key !== 'delete' && setTabKey(key)}
       onClick={onPress}
       className="group flex min-w-6 flex-1 touch-manipulation px-0.5 py-1 max-[359px]:min-w-11"
@@ -80,14 +84,14 @@ export default function SpellingKeyboard({ yoruba, onLetter, onTone, onDelete, l
       ref={groupRef}
       role="group"
       aria-label="Spelling keyboard"
-      aria-hidden={hiddenFromAT || undefined}
+      aria-hidden={(hiddenFromAT && !partial) || undefined}
       onKeyDown={moveFocus}
       // Keep focus where it is on mouse press, so a later physical Enter still means Check.
       onMouseDown={(e) => e.preventDefault()}
       className="mx-auto w-full max-w-xl select-none"
     >
       {rows.map((row, r) => (
-        <div key={r} className="flex flex-wrap justify-center">
+        <div key={r} aria-hidden={(partial && r > 0) || undefined} className="flex flex-wrap justify-center">
           {row.map((key) =>
             isTone(key)
               ? renderKey(key, `${key} tone mark`, TONE_FACE[key], () => onTone(key), key === tabKey)

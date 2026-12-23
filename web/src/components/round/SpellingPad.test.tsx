@@ -120,7 +120,9 @@ describe('SpellingPad', () => {
     for (const [name, value] of [['autocomplete', 'off'], ['autocorrect', 'off'], ['spellcheck', 'false'], ['autocapitalize', 'off']]) {
       expect(field).toHaveAttribute(name, value);
     }
-    expect(screen.queryByRole('group', { name: 'Spelling keyboard' })).toBeNull();
+    // Yoruba word: only the five keys the field cannot type stay exposed.
+    expect(screen.queryByRole('button', { name: 'm' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'dot below o' })).toBeInTheDocument();
     await user.type(field, 'O m1ix');
     expect(field).toHaveValue('omi');
     await user.keyboard('{Enter}{Escape}');

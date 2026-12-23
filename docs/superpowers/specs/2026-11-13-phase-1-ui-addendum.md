@@ -21,7 +21,7 @@ Date: 2026-11-13. Extends [Phase 1 spec](2026-11-13-phase-1-visual-refresh-desig
 - Yoruba `ẹ ọ ṣ` and the grave/acute tone keys are always clickable; tone keys apply to the last vowel. If there is no vowel, announce "No vowel to mark".
 - Keys: Enter = Check, Backspace = delete, **Space = replay audio**, Esc = open the "Leave this round?" dialog, never close it silently. Plain letters are never shortcuts.
 - Ignore key handlers when focus is in an input/textarea/select/contenteditable or when Ctrl, Alt or Meta is held. Prevent default for Backspace only inside the round.
-- Settings toggle "Accessible input" (off by default) swaps in a real visually hidden `<input type="text" aria-label="Type the word you heard" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="off">`, hides the on-screen keyboard from assistive technology, and normalises answers to NFC before comparing.
+- Settings toggle "Accessible input" (off by default) swaps in a real visually hidden `<input type="text" aria-label="Type the word you heard" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="off">`, hides the on-screen keyboard from assistive technology, and normalises answers to NFC before comparing. In Yoruba words the five keys ẹ ọ ṣ, grave and acute stay exposed.
 - Toggle "Word clue for deaf and hard-of-hearing players" shows a definition instead of relying on sound; it may affect ranking and says so.
 
 ## 3. Accessibility requirements (WCAG 2.2 AA)

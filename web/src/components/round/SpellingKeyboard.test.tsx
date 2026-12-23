@@ -74,4 +74,51 @@ describe('SpellingKeyboard', () => {
     await user.tab();
     expect(document.body).toHaveFocus();
   });
+
+  it('keeps only the five Yoruba keys exposed when hidden from assistive technology', () => {
+    setup({ yoruba: true, hiddenFromAT: true });
+    const group = screen.getByRole('group', { name: 'Spelling keyboard' });
+    expect(within(group).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([
+      'dot below e',
+      'dot below o',
+      'dot below s',
+      'grave tone mark',
+      'acute tone mark',
+    ]);
+    expect(group.querySelectorAll('[data-key][tabindex="0"]')).toHaveLength(1);
+  });
+
+  it('lets keyboard users reach and press the exposed Yoruba keys without leaving that row', async () => {
+    const { user, onLetter, onTone, onDelete } = setup({ yoruba: true, hiddenFromAT: true });
+    const key = (name: string) => screen.getByRole('button', { name });
+    await user.tab();
+    expect(key('dot below e')).toHaveFocus();
+    await user.keyboard('{Enter}{ArrowDown}{ArrowUp}{ArrowLeft}');
+    expect(onLetter).toHaveBeenCalledWith('ẹ');
+    expect(key('dot below e')).toHaveFocus();
+    await user.keyboard('{End}{ArrowRight}{ArrowDown}');
+    expect(key('acute tone mark')).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(onTone).toHaveBeenCalledWith('acute');
+    await user.keyboard('{ArrowLeft}');
+    expect(key('grave tone mark')).toHaveFocus();
+    await user.tab();
+    expect(document.body).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(key('grave tone mark')).toHaveFocus();
+    await user.keyboard('{Home}');
+    expect(key('dot below e')).toHaveFocus();
+    expect(onDelete).not.toHaveBeenCalled();
+  });
+
+  it('keeps an exposed tab stop when accessible input turns on after using another key', async () => {
+    const props = { yoruba: true, onLetter: vi.fn(), onTone: vi.fn(), onDelete: vi.fn() };
+    const { rerender } = render(<SpellingKeyboard {...props} />);
+    const user = userEvent.setup();
+    await user.tab();
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('button', { name: 'q' })).toHaveFocus();
+    rerender(<SpellingKeyboard {...props} hiddenFromAT />);
+    expect(screen.getByRole('button', { name: 'dot below e' })).toHaveAttribute('tabindex', '0');
+  });
 });
