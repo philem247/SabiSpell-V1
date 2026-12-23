@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router';
+import { isDialogOpen } from '../lib/dialog';
 
 const INTERACTION_EVENTS = ['keydown', 'pointerdown', 'touchstart'] as const;
 
@@ -29,7 +30,7 @@ export function useRouteFocus(): void {
     const changed = lastPath.current !== pathname;
     lastPath.current = pathname;
     if (!changed || !interacted.current) return;
-    if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+    if (isDialogOpen()) return;
     const heading = document.querySelector<HTMLElement>('main h1');
     const target = heading ?? document.getElementById('main');
     if (!target) return;
