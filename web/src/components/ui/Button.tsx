@@ -1,9 +1,9 @@
-import type { ButtonHTMLAttributes } from 'react';
+import type { ComponentPropsWithRef } from 'react';
 import { cx } from '../../lib/cx';
 import { hintPrice } from '../../services/economy';
 import Icon from './Icon';
 
-type BaseProps = ButtonHTMLAttributes<HTMLButtonElement>;
+type BaseProps = ComponentPropsWithRef<'button'>;
 export type ButtonProps =
   | (BaseProps & { variant?: 'primary' | 'secondary' })
   // Takes the skill level, not a price: the label and buyHint(skill) then share hintPrice.
