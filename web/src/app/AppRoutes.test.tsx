@@ -34,8 +34,12 @@ describe('route guard', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Spell better. Level up.' })).toBeInTheDocument();
   });
 
-  it('lets a new player reach placement', () => {
-    renderAt('/placement');
+  it('lets a new player with a name reach placement', () => {
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/placement', state: { username: 'Ade' } }]}>
+        <AppRoutes />
+      </MemoryRouter>,
+    );
     expect(screen.getByRole('heading', { level: 1, name: 'Placement test' })).toBeInTheDocument();
   });
 });

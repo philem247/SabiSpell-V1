@@ -90,15 +90,19 @@ describe('Shell', () => {
     expect(document.documentElement.dataset.reduceMotion).toBe('true');
   });
 
-  it('hides the nav before onboarding but keeps header, Help and status regions', () => {
+  it('/placement has no header or nav but keeps the skip link and status regions', () => {
     useProfileStore.setState({ hasOnboarded: false });
-    renderAt('/placement');
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/placement', state: { username: 'Ade' } }]}>
+        <AppRoutes />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole('banner')).toBeNull();
     expect(screen.queryByRole('navigation')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Help' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Skip to main content' })).toBeInTheDocument();
     expect(screen.getAllByRole('status')).toHaveLength(2);
-    expect(screen.getByRole('banner').className).not.toContain('lg:col-span-2');
     expect(screen.getByRole('main').className).not.toContain('lg:col-start-2');
-    expect(screen.getByRole('banner').parentElement!.className).not.toContain('14rem');
+    expect(screen.getByRole('main').parentElement!.className).not.toContain('14rem');
   });
 
   it('/onboarding has no header or nav but keeps the skip link and status regions', () => {

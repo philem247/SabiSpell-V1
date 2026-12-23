@@ -1,6 +1,7 @@
 import { Link, Navigate, Route, Routes, useParams, useSearchParams } from 'react-router';
 import { COLLECTIONS } from '../data/collections';
 import OnboardingScreen from '../screens/OnboardingScreen';
+import PlacementScreen from '../screens/PlacementScreen';
 import ResultScreen from '../screens/ResultScreen';
 import RoundScreen from '../screens/RoundScreen';
 import SettingsScreen from '../screens/SettingsScreen';
@@ -55,7 +56,7 @@ export default function AppRoutes() {
       <Route element={<Shell />}>
         <Route index element={<HomeRedirect />} />
         <Route path="/onboarding" element={<OnboardingScreen />} />
-        <Route path="/placement" element={<PlaceholderScreen title="Placement test" />} />
+        <Route path="/placement" element={<PlacementScreen />} />
         <Route element={<RequireOnboarded />}>
           <Route path="/collections" element={<CollectionLinks />} />
           <Route path="/play/:collectionId" element={<PlayScreen />} />

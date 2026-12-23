@@ -27,7 +27,7 @@ export default function Shell() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const inRound = pathname.startsWith('/play/');
-  const bare = pathname === '/onboarding'; // full-screen welcome: no header
+  const bare = pathname === '/onboarding' || pathname === '/placement'; // full-screen flows: no header
   const showNav = hasOnboarded && !inRound && pathname !== '/result' && pathname !== '/onboarding' && pathname !== '/placement';
   const close = () => setHelpOpen(false);
   const leave = () => {

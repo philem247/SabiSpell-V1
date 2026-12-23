@@ -8,6 +8,10 @@ export function getXPTitle(xp: number): string {
   return title;
 }
 
+export function getRank(skill: number): string {
+  return (Config.RANKS.findLast((r) => skill >= r.minSkill) ?? Config.RANKS[0]).name;
+}
+
 export function getNextTitleXP(xp: number): number | null {
   const floor = Math.max(0, xp);
   return Config.XP_TITLES.find((t) => t.minXP > floor)?.minXP ?? null;

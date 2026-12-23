@@ -47,6 +47,17 @@ export const Config = {
     { name: "VC's List", minXP: 40000 },
   ],
 
+  // Rank = skill band. Not the XP title.
+  RANKS: [
+    { name: 'Fresher', minSkill: 100 },
+    { name: 'Apprentice', minSkill: 300 },
+    { name: 'Explorer', minSkill: 600 },
+    { name: 'Speller', minSkill: 900 },
+    { name: 'Wordsmith', minSkill: 1200 },
+    { name: 'Linguist', minSkill: 1500 },
+    { name: 'Grandmaster', minSkill: 1800 },
+  ],
+
   // Highest threshold first: the first match wins.
   STREAK_MULTIPLIERS: [
     { minStreak: 10, multiplier: 1.5 },
