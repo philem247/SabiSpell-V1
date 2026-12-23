@@ -111,6 +111,17 @@ describe('Shell', () => {
     expect(names).toEqual(['Close', 'Help']);
   });
 
+  it('/play shows energy and day streak in the header; other pages do not', () => {
+    useProfileStore.setState({ energy: 2, last_energy_refill_ts: Date.now(), daily_streak: 5 });
+    const { unmount } = renderAt('/play/classic');
+    const header = within(screen.getByRole('banner'));
+    expect(header.getByRole('img', { name: 'Energy 2 of 5' })).toBeInTheDocument();
+    expect(header.getByTestId('chip')).toHaveTextContent('Day streak: 5');
+    unmount();
+    renderAt('/dashboard');
+    expect(within(screen.getByRole('banner')).queryByRole('img', { name: /Energy/ })).toBeNull();
+  });
+
   it('Close leaves at once before a round, and asks during one', async () => {
     const user = userEvent.setup();
     const { unmount } = renderAt('/play/classic');

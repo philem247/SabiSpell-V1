@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { Config } from '../config';
 import { hintPrice } from '../services/economy';
 import { isRoundFinished, useGameStore } from './gameStore';
 import { useProfileStore } from './profileStore';
@@ -182,5 +183,45 @@ describe('nextWord', () => {
     const id = game().currentWord!.id;
     expect(nextWord()).toBe(false);
     expect(game().currentWord!.id).toBe(id);
+  });
+});
+
+describe('streak bonus on the history item', () => {
+  const run = (setup: () => void = () => {}) => {
+    beginRound('classic', opts);
+    useGameStore.setState({ spellStreak: 5 });
+    setup();
+    return answer(true);
+  };
+
+  it('is the multiplier that raised the payout', () => {
+    expect(run().streakBonus).toBe(1.25);
+  });
+
+  it('is 1 for a hinted word, which pays no streak', () => {
+    expect(run(() => useGameStore.setState({ hinted: true })).streakBonus).toBe(1);
+  });
+
+  it('is 1 when the reward cap is already reached without the streak', () => {
+    const config = Config as { REWARD_MULTIPLIER_CAP: number };
+    const cap = config.REWARD_MULTIPLIER_CAP;
+    config.REWARD_MULTIPLIER_CAP = 1.5;
+    try {
+      expect(run(() => useGameStore.setState({ isDaily: true })).streakBonus).toBe(1);
+    } finally {
+      config.REWARD_MULTIPLIER_CAP = cap;
+    }
+  });
+
+  it('is 1 when the daily cap swallows the difference', () => {
+    // Past the cap only 25% is paid: 8 and 7 coins (15 and 14 XP) both round to the same 2 coins and 4 XP.
+    const spent = () => useProfileStore.setState({ daily_earned: { coins: 600, xp: 1200 }, daily_date: DAY });
+    const low = () => {
+      useGameStore.setState({ currentWord: { ...game().currentWord!, ssr: 400 } });
+      useGameStore.setState({ spellStreak: 3 });
+      spent();
+    };
+    const item = run(low);
+    expect(item.streakBonus).toBe(1);
   });
 });

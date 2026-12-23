@@ -68,6 +68,16 @@ describe('RoundScreen', () => {
     expect(profile().energy).toBe(4);
   }, 20_000);
 
+  it('End session keeps the answered words and shows the result', () => {
+    renderAt();
+    click('Start round');
+    spellRight();
+    click('End session');
+    expect(screen.getByRole('heading', { level: 1, name: 'Round result' })).toBeInTheDocument();
+    expect(game()).toMatchObject({ isComplete: true, sessionScore: 1, phase: 'idle' });
+    expect(game().sessionHistory).toHaveLength(1);
+  });
+
   it('buys a hint at the shown price, then blocks a second one with a reason', () => {
     renderAt();
     click('Start round');

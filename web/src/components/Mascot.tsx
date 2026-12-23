@@ -18,11 +18,14 @@ export default function Mascot({
   pose = 'standard',
   size = 160,
   className,
+  decorative,
 }: {
   pose?: MascotPose;
   size?: number;
   className?: string;
+  /** Hide from screen readers when the text beside it says the same thing. */
+  decorative?: boolean;
 }) {
   const { src, alt } = POSES[pose];
-  return <img src={src} alt={alt} width={size} height={size} className={className} />;
+  return <img src={src} alt={decorative ? '' : alt} width={size} height={size} className={className} />;
 }

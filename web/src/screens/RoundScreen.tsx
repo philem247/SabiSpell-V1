@@ -74,11 +74,13 @@ export default function RoundScreen({ collection, practice }: { collection: Coll
   };
   const next = () => {
     if (nextWord()) playCurrent();
-    else {
-      // Also reached when the pool runs out early: keep what was answered.
-      useGameStore.getState().endSession();
-      navigate('/result');
-    }
+    // Also reached when the pool runs out early: keep what was answered.
+    else end();
+  };
+  const end = () => {
+    stopWord();
+    useGameStore.getState().endSession();
+    navigate('/result');
   };
   const hint = () => {
     const problem = hintProblem();
@@ -117,30 +119,34 @@ export default function RoundScreen({ collection, practice }: { collection: Coll
   const number = g.sessionWords.length;
   const problem = g.phase === 'playing' ? hintProblem() : null;
   return (
-    <section className="flex flex-col gap-4 py-2">
+    <section className="flex flex-col gap-1.5 py-1">
       <h1 ref={headingRef} tabIndex={-1} className="sr-only">
         {`${g.practice ? 'Practice' : 'Spelling round'}, word ${number} of ${g.total}`}
       </h1>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-base font-bold">
-        <span aria-hidden="true">{`Word ${number} of ${g.total}`}</span>
-        {g.phase === 'playing' && timed && (
-          // role="timer" is silent by default; only the 10 second warning is announced.
-          <span role="timer" aria-label={`${g.secondsLeft} seconds left`} className={g.secondsLeft <= WARN_AT_SECONDS ? 'text-danger-text' : 'text-muted'}>
-            {`${g.secondsLeft}s`}
-          </span>
-        )}
-        {!g.practice && <Chip variant="coins" value={coins} />}
-      </div>
-      <div
-        role="progressbar"
-        aria-label="Round progress"
-        aria-valuemin={0}
-        aria-valuemax={g.total}
-        aria-valuenow={number}
-        className="h-3 overflow-hidden rounded-full border border-border-strong bg-surface"
-      >
-        <div className="h-full rounded-full bg-brand-600" style={{ width: `${(number / g.total) * 100}%` }} />
-      </div>
+      {g.phase === 'playing' && (
+        <>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-base font-bold">
+          <span aria-hidden="true">{`Word ${number} of ${g.total}`}</span>
+          {timed && (
+            // role="timer" is silent by default; only the 10 second warning is announced.
+            <span role="timer" aria-label={`${g.secondsLeft} seconds left`} className={g.secondsLeft <= WARN_AT_SECONDS ? 'text-danger-text' : 'text-muted'}>
+              {`${g.secondsLeft}s`}
+            </span>
+          )}
+          {!g.practice && <Chip variant="coins" value={coins} />}
+        </div>
+        <div
+          role="progressbar"
+          aria-label="Round progress"
+          aria-valuemin={0}
+          aria-valuemax={g.total}
+          aria-valuenow={number}
+          className="h-2 overflow-hidden rounded-full border border-border-strong bg-surface"
+        >
+          <div className="h-full rounded-full bg-brand-600" style={{ width: `${(number / g.total) * 100}%` }} />
+        </div>
+        </>
+      )}
 
       {g.phase === 'playing' ? (
         <SpellingPad
@@ -154,7 +160,7 @@ export default function RoundScreen({ collection, practice }: { collection: Coll
           onLeave={() => g.setLeaveOpen(true)}
           hint={
             !g.practice && (
-              <div className="flex flex-col items-center gap-1">
+              <div className="flex flex-col gap-1">
                 {/* aria-disabled, not disabled: the button keeps focus and explains itself. */}
                 <Button
                   variant="hint"
@@ -165,7 +171,7 @@ export default function RoundScreen({ collection, practice }: { collection: Coll
                   onMouseDown={(e) => e.preventDefault()}
                 />
                 {problem && (
-                  <p id="hint-problem" className="text-sm font-bold text-muted">
+                  <p id="hint-problem" className="text-center text-sm font-bold text-muted">
                     {problem}
                   </p>
                 )}
@@ -180,7 +186,9 @@ export default function RoundScreen({ collection, practice }: { collection: Coll
           skill={skill}
           practice={g.practice}
           isLast={isRoundFinished(g)}
+          spellStreak={g.spellStreak}
           onNext={next}
+          onEnd={end}
         />
       )}
 

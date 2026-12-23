@@ -15,7 +15,7 @@ const BASE =
 const VARIANT = {
   primary: 'bg-brand-600 text-white shadow-chunky',
   secondary: 'border-2 border-border-strong bg-surface text-brand-700 shadow-[0_4px_0_var(--color-border-strong)]',
-  hint: 'border-2 border-gold-600 bg-gold-100 text-text-gold shadow-[0_4px_0_var(--color-gold-600)]',
+  hint: 'border-2 border-border bg-surface text-brand-700 shadow-[0_4px_0_var(--color-border)]',
 } as const;
 
 export default function Button(props: ButtonProps) {
@@ -31,7 +31,7 @@ export default function Button(props: ButtonProps) {
     <button type={type} className={cx(BASE, VARIANT[variant], className)} {...domProps}>
       {variant === 'hint' ? (
         <>
-          <Icon name="coin" size={18} />
+          <Icon name="coin" size={18} className="text-gold-600" />
           {`Hint · ${hintPrice(skill)} coins`}
         </>
       ) : (

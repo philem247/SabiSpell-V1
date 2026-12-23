@@ -10,6 +10,8 @@ export interface AnswerDetail {
   delta: number;
   /** Coins and XP actually granted, after the daily cap. */
   reward: RewardResult;
+  /** Streak multiplier that raised this payout; 1 when the streak added nothing. */
+  streakBonus: number;
 }
 
 export interface SessionHistoryItem extends AnswerDetail {
@@ -94,6 +96,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       isCorrect,
       userInput,
       wasHinted: false,
+      streakBonus: 1,
       timedOut: false,
       delta: 0,
       reward: { xp: 0, coins: 0 },

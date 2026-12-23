@@ -4,11 +4,14 @@ import LiveRegion, { ResultStatus } from '../components/LiveRegion';
 import MainNav from '../components/nav/MainNav';
 import SkipLink from '../components/SkipLink';
 import Button from '../components/ui/Button';
+import Chip from '../components/ui/Chip';
+import EnergyPips from '../components/ui/EnergyPips';
 import IconButton from '../components/ui/IconButton';
 import Modal from '../components/ui/Modal';
 import Wordmark from '../components/Wordmark';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { useRouteFocus } from '../hooks/useRouteFocus';
+import { calculateEnergyRefill } from '../services/energy';
 import { useGameStore } from '../store/gameStore';
 import { useProfileStore } from '../store/profileStore';
 
@@ -18,6 +21,9 @@ export default function Shell() {
   const [helpOpen, setHelpOpen] = useState(false);
   const helpRef = useRef<HTMLButtonElement>(null);
   const hasOnboarded = useProfileStore((s) => s.hasOnboarded);
+  const energy = useProfileStore((s) => s.energy);
+  const refillTs = useProfileStore((s) => s.last_energy_refill_ts);
+  const dayStreak = useProfileStore((s) => s.daily_streak);
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const inRound = pathname.startsWith('/play/');
@@ -32,15 +38,18 @@ export default function Shell() {
     <div className="min-h-dvh md:bg-page-tint">
       <SkipLink />
       <div className={`mx-auto grid min-h-dvh max-w-md grid-rows-[auto_1fr] bg-background md:max-w-2xl lg:max-w-6xl ${showNav ? 'lg:grid-cols-[14rem_1fr]' : 'lg:grid-cols-1'}`}>
-        <header className={`flex items-center justify-between pb-2 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-3 ${showNav ? 'lg:col-span-2' : ''} [@media(display-mode:standalone)]:pt-[max(2.75rem,env(safe-area-inset-top))]`}>
+        <header className={`flex items-center justify-between ${inRound ? 'gap-2 pb-1 pt-2' : 'pb-2 pt-3'} pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] ${showNav ? 'lg:col-span-2' : ''} [@media(display-mode:standalone)]:pt-[max(2.75rem,env(safe-area-inset-top))]`}>
           {inRound ? <IconButton icon="close" label="Close" onClick={leave} /> : <Wordmark size={28} />}
+          {/* ponytail: refill is read at render, no ticking clock; add one if the header must count up live. */}
+          {inRound && <EnergyPips compact energy={calculateEnergyRefill(energy, refillTs, Date.now()).energy} />}
           <IconButton ref={helpRef} icon="help" label="Help" onClick={() => setHelpOpen(true)} />
+          {inRound && <Chip variant="streak" value={dayStreak} />}
         </header>
         {showNav && <MainNav />}
         <main
           id="main"
           tabIndex={-1}
-          className={`px-4 outline-none ${showNav ? 'pb-[calc(7rem+env(safe-area-inset-bottom))] lg:col-start-2 lg:row-start-2 lg:pb-8' : 'pb-8'}`}
+          className={`px-4 outline-none ${showNav ? 'pb-[calc(7rem+env(safe-area-inset-bottom))] lg:col-start-2 lg:row-start-2 lg:pb-8' : inRound ? 'pb-3' : 'pb-8'}`}
         >
           <div key={pathname} className={inRound || pathname === '/result' ? 'anim-slide' : 'anim-fade'}>
             <Outlet />

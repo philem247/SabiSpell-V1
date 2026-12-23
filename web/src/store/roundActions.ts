@@ -1,6 +1,6 @@
 import { Config } from '../config';
 import { COLLECTIONS } from '../data/collections';
-import { hintPrice } from '../services/economy';
+import { applyDailyCap, hintPrice, streakMultiplier } from '../services/economy';
 import { revealNext } from '../services/letters';
 import { scoreAnswer } from '../services/scoring';
 import { todayISO } from '../services/streak';
@@ -77,7 +77,7 @@ export function submitAnswer({ timedOut = false, today = todayISO() } = {}): Ses
   if (g.phase !== 'playing' || !g.currentWord || !g.collection) return null;
   const { collection, currentWord: word, practice } = g;
   const p = useProfileStore.getState();
-  const { isCorrect, delta, reward } = scoreAnswer({
+  const { isCorrect, delta, reward, plainReward } = scoreAnswer({
     word,
     answer: g.input,
     skill: p.ssr[collection],
@@ -89,14 +89,20 @@ export function submitAnswer({ timedOut = false, today = todayISO() } = {}): Ses
     isDaily: g.isDaily,
   });
   let granted = reward;
+  let plain = plainReward;
   if (!practice) {
     p.updateSSR(collection, delta);
+    // Read before the reward is applied: the daily cap can swallow the streak's extra.
+    const { daily_earned, daily_date } = useProfileStore.getState();
+    plain = applyDailyCap(plainReward, daily_earned, daily_date, today).reward;
     granted = p.applyRoundReward(reward, today);
     if (isCorrect) p.addWordToHistory(collection, word.id);
     p.recordPlay(today);
   }
   p.updateMissed(collection, word.id, !isCorrect);
-  g.recordAnswer(isCorrect, g.input, { wasHinted: g.hinted, timedOut, delta, reward: granted });
+  const streakPaid = granted.xp > plain.xp || granted.coins > plain.coins;
+  const streakBonus = streakPaid ? streakMultiplier(g.spellStreak) : 1;
+  g.recordAnswer(isCorrect, g.input, { wasHinted: g.hinted, timedOut, delta, reward: granted, streakBonus });
   return useGameStore.getState().sessionHistory.at(-1)!;
 }
 

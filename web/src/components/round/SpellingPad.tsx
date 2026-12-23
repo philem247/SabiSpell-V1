@@ -5,9 +5,11 @@ import { usePhysicalTyping } from '../../hooks/usePhysicalTyping';
 import { addLetter, applyTone, cleanTyped, deleteLast, letterName, splitLetters, type Tone } from '../../services/letters';
 import { useSettingsStore } from '../../store/settingsStore';
 import type { Word } from '../../types';
+import { getProverbForWord } from '../../services/wordbank';
 import Button from '../ui/Button';
+import Card from '../ui/Card';
 import AnswerSlots from './AnswerSlots';
-import MaskedSentence from './MaskedSentence';
+import MaskedSentence, { MaskedText } from './MaskedSentence';
 import SpeakerPanel from './SpeakerPanel';
 import SpellingKeyboard, { keyboardLetters } from './SpellingKeyboard';
 
@@ -49,6 +51,7 @@ export default function SpellingPad({
   }
   const yoruba = word.language === 'yo';
   const length = splitLetters(word.text).length;
+  const proverb = getProverbForWord(word.id);
   const typed = splitLetters(value);
 
   useEffect(() => {
@@ -102,10 +105,13 @@ export default function SpellingPad({
   });
 
   return (
-    <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-center lg:gap-8">
-      <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-1.5 lg:grid lg:grid-cols-2 lg:items-center lg:gap-8">
+      <div className="flex flex-col gap-1.5">
         <SpeakerPanel failed={audioFailed} onReplay={onReplay} clue={word.definition} />
-        <MaskedSentence word={word} />
+        <Card className="px-3 py-2">
+          <MaskedSentence word={word} />
+        </Card>
+        <div>
         {/* The field is visually hidden, so the slots are its click target. */}
         <div
           onClick={() => inputRef.current?.focus()}
@@ -140,11 +146,21 @@ export default function SpellingPad({
           )}
           <AnswerSlots value={value} length={length} lang={word.language} />
         </div>
-        {/* Spoken through the live region; min height keeps the keyboard from jumping. */}
-        <p className="min-h-6 text-center text-base font-bold text-muted">{note}</p>
+          {/* Spoken through the live region; min height keeps the keyboard from jumping. */}
+          <p className="min-h-4 text-center text-sm leading-4 font-bold text-muted">{note}</p>
+        </div>
+        {proverb && (
+          <Card className="border-2 border-gold-600 bg-gold-100 px-3 py-2">
+            <h2 className="text-base leading-5 font-extrabold">Proverb hint</h2>
+            <p lang={proverb.language} className="text-sm leading-5">
+              <MaskedText text={proverb.original} word={word.text} />
+            </p>
+          </Card>
+        )}
         {hint}
       </div>
-      <div className="flex flex-col gap-4">
+      {/* A white panel on phones, bleeding over the page padding. */}
+      <div className="-mx-4 flex flex-col gap-1.5 border-t border-border bg-surface px-1 pt-1.5 lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0">
         <SpellingKeyboard
           yoruba={yoruba}
           onLetter={press}
@@ -153,7 +169,7 @@ export default function SpellingPad({
           lit={lit}
           hiddenFromAT={accessible}
         />
-        <Button aria-label="Check answer" onClick={submit} onMouseDown={(e) => e.preventDefault()}>
+        <Button className="mx-2 lg:mx-0" aria-label="Check answer" onClick={submit} onMouseDown={(e) => e.preventDefault()}>
           Check
         </Button>
       </div>

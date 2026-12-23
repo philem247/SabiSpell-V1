@@ -26,11 +26,11 @@ interface SpellingKeyboardProps {
 }
 
 export default function SpellingKeyboard({ yoruba, onLetter, onTone, onDelete, lit, hiddenFromAT }: SpellingKeyboardProps) {
-  const rows: string[][] = yoruba ? [[...DOTTED, ...TONES], ...LATIN] : LATIN;
+  const rows: string[][] = yoruba ? [...LATIN, [...DOTTED, ...TONES]] : LATIN;
   const [lastKey, setTabKey] = useState(rows[0][0]);
   // Accessible input: the text field cannot type the Yoruba keys, so their row stays exposed.
   const partial = hiddenFromAT && yoruba;
-  const open = hiddenFromAT ? (partial ? rows.slice(0, 1) : []) : rows;
+  const open = hiddenFromAT ? (partial ? rows.slice(LATIN.length) : []) : rows;
   const tabKey = open.flat().includes(lastKey) ? lastKey : open[0]?.[0];
   const groupRef = useRef<HTMLDivElement>(null);
 
@@ -66,12 +66,14 @@ export default function SpellingKeyboard({ yoruba, onLetter, onTone, onDelete, l
       tabIndex={tabbable && (!hiddenFromAT || key === tabKey) ? 0 : -1}
       onFocus={() => key !== 'delete' && setTabKey(key)}
       onClick={onPress}
-      className="group flex min-w-6 flex-1 touch-manipulation px-0.5 py-1 max-[359px]:min-w-11"
+      className="group flex min-w-6 flex-1 touch-manipulation px-0.5 py-[3px] max-[359px]:min-w-11"
     >
       <span
         className={cx(
-          'grid min-h-13 w-full place-items-center rounded-md border-2 border-border-strong text-xl font-extrabold uppercase shadow-[0_3px_0_var(--color-border-strong)] transition-transform duration-60 group-active:translate-y-0.5 group-data-lit:translate-y-0.5 group-data-lit:bg-brand-100',
-          isTone(key) || DOTTED.includes(key) ? 'bg-brand-50 text-brand-700' : 'bg-surface text-ink',
+          'grid min-h-11 w-full place-items-center rounded-md border-2 text-xl font-extrabold shadow-[0_3px_0_var(--shade)] transition-transform duration-60 group-active:translate-y-0.5 group-data-lit:translate-y-0.5 group-data-lit:bg-brand-100',
+          isTone(key) || DOTTED.includes(key)
+            ? 'border-gold-600 bg-gold-100 text-ink [--shade:var(--color-gold-600)]'
+            : cx('border-border-strong text-ink [--shade:var(--color-border-strong)]', key === 'delete' ? 'bg-border ' : 'bg-surface'),
         )}
       >
         {face}
@@ -91,13 +93,18 @@ export default function SpellingKeyboard({ yoruba, onLetter, onTone, onDelete, l
       className="mx-auto w-full max-w-xl select-none"
     >
       {rows.map((row, r) => (
-        <div key={r} aria-hidden={(partial && r > 0) || undefined} className="flex flex-wrap justify-center">
+        <div
+          key={r}
+          aria-hidden={(partial && r < LATIN.length) || undefined}
+          // Rows with fewer keys are inset, so faces stay about the same width. Not at 320px, where rows wrap.
+          className={cx('flex flex-wrap justify-center', r === 1 && 'min-[360px]:px-[5%]', r === LATIN.length && 'min-[360px]:px-[10%]')}
+        >
           {row.map((key) =>
             isTone(key)
               ? renderKey(key, `${key} tone mark`, TONE_FACE[key], () => onTone(key), key === tabKey)
               : renderKey(key, letterName(key), key, () => onLetter(key), key === tabKey),
           )}
-          {r === rows.length - 1 &&
+          {r === LATIN.length - 1 &&
             renderKey('delete', 'Delete last letter', <Icon name="backspace" size={24} />, onDelete, true)}
         </div>
       ))}

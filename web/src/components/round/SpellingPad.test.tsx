@@ -1,9 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { COLLECTIONS } from '../../data/collections';
+import { COLLECTIONS, PROVERBS } from '../../data/collections';
 import { useLiveStore } from '../../hooks/useAnnounce';
 import { useSettingsStore } from '../../store/settingsStore';
 import type { Word } from '../../types';
@@ -178,5 +178,33 @@ describe('SpellingPad', () => {
     field.blur();
     await user.click(answer());
     expect(field).toHaveFocus();
+  });
+});
+
+describe('proverb hint', () => {
+  const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+  it.each(PROVERBS.map((p) => [p.word_id, p] as const))('%s: never shows the answer', (id, proverb) => {
+    const word = COLLECTIONS.yoruba.words.find((w) => w.id === id)!;
+    render(<Harness word={word} />);
+    const card = screen.getByRole('heading', { name: 'Proverb hint' }).parentElement!;
+    expect(fold(card.textContent!)).not.toContain(fold(word.text));
+    expect(card.querySelector('p[lang="yo"]')).not.toBeNull();
+    expect(card).not.toHaveTextContent(proverb.translation);
+    const gaps = within(card).getAllByText('blank');
+    expect(gaps[0]).toHaveClass('sr-only');
+  });
+
+  it('sits between the slots and the hint button, and only for words with a proverb', () => {
+    const imo = COLLECTIONS.yoruba.words.find((w) => w.id === PROVERBS[0].word_id)!;
+    const pad = (word: Word) => (
+      <SpellingPad key={word.id} word={word} value="" onChange={vi.fn()} audioFailed={false} {...on} hint={<button>Buy</button>} />
+    );
+    const { rerender } = render(pad(imo));
+    const card = screen.getByRole('heading', { name: 'Proverb hint' });
+    expect(answer().compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(card.compareDocumentPosition(screen.getByRole('button', { name: 'Buy' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    rerender(pad(omi));
+    expect(screen.queryByRole('heading', { name: 'Proverb hint' })).toBeNull();
   });
 });

@@ -16,6 +16,11 @@ export function refillPrice(skill: number): number {
   return Config.REFILL_PRICE_FACTOR * baseCoinsFor(skill);
 }
 
+/** Coin and XP multiplier for this many correct answers in a row before the word. */
+export function streakMultiplier(streak: number): number {
+  return Config.STREAK_MULTIPLIERS.find((s) => streak >= s.minStreak)?.multiplier ?? 1;
+}
+
 export interface RewardResult {
   xp: number;
   coins: number;
@@ -39,8 +44,7 @@ export function calculateReward(
 
   const baseCoins = baseCoinsFor(wordSSR);
   const baseXP = baseCoins * 2;
-  const streakBonus =
-    (Config.STREAK_MULTIPLIERS.find((s) => currentStreak >= s.minStreak)?.multiplier ?? 1) - 1;
+  const streakBonus = streakMultiplier(currentStreak) - 1;
   const dailyBonus = o.isDailyChallenge ? Config.DAILY_CHALLENGE_MULTIPLIER - 1 : 0;
 
   let factor = Math.min(Config.REWARD_MULTIPLIER_CAP, 1 + streakBonus + dailyBonus);

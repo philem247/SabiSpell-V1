@@ -16,16 +16,23 @@ export default function SpeakerPanel({ failed, onReplay, clue }: SpeakerPanelPro
   const [opened, setOpened] = useState(false);
   const showClue = alwaysClue || opened;
   return (
-    <div className="flex flex-col items-center gap-2">
+    <div className="flex flex-col items-center">
       {failed && <p className="text-base font-bold text-danger-text">Cannot play the sound.</p>}
       <div className="flex flex-wrap justify-center gap-3">
         {/* One button for both states, so focus stays when Retry works. No focus on mouse press: see SpellingKeyboard. */}
-        <Button variant="secondary" onClick={onReplay} onMouseDown={(e) => e.preventDefault()}>
-          <Icon name="speaker" size={24} />
+        <button
+          type="button"
+          onClick={onReplay}
+          onMouseDown={(e) => e.preventDefault()}
+          className="group flex min-w-20 flex-col items-center gap-0.5 rounded-lg text-sm font-bold text-muted"
+        >
+          <span className="grid size-18 place-items-center rounded-full bg-brand-600 text-white shadow-chunky transition-transform duration-100 group-active:translate-y-0.5">
+            <Icon name="speaker" size={36} />
+          </span>
           {failed ? 'Retry' : 'Play word again'}
-        </Button>
+        </button>
         {failed && !showClue && (
-          <Button variant="secondary" onClick={() => setOpened(true)}>
+          <Button variant="secondary" className="self-center" onClick={() => setOpened(true)}>
             Show clue
           </Button>
         )}

@@ -36,6 +36,23 @@ describe('SpellingKeyboard', () => {
     expect(screen.queryByRole('button', { name: /tone mark|dot below/ })).toBeNull();
   });
 
+  it('shows lowercase letter faces', () => {
+    setup();
+    expect(screen.getByRole('button', { name: 'q' }).querySelector('span')!.className).not.toContain('uppercase');
+  });
+
+  it('puts the Yoruba keys in the bottom row and keeps delete after m', () => {
+    setup({ yoruba: true });
+    const group = screen.getByRole('group', { name: 'Spelling keyboard' });
+    const rows = [...group.children].map((row) => [...row.querySelectorAll<HTMLElement>('[data-key]')].map((b) => b.dataset.key));
+    expect(rows).toHaveLength(4);
+    expect(rows[0][0]).toBe('q');
+    expect(rows[2].slice(-2)).toEqual(['m', 'delete']);
+    expect(rows[3]).toEqual(['ẹ', 'ọ', 'ṣ', 'grave', 'acute']);
+    expect(screen.getByRole('button', { name: 'dot below e' }).querySelector('span')!.className).toContain('bg-gold-100');
+    expect(screen.getByRole('button', { name: 'Delete last letter' }).querySelector('span')!.className).toContain('bg-border ');
+  });
+
   it('is one tab stop with arrow, Home and End keys, then delete', async () => {
     const { user, onLetter } = setup();
     await user.tab();
@@ -117,7 +134,7 @@ describe('SpellingKeyboard', () => {
     const user = userEvent.setup();
     await user.tab();
     await user.keyboard('{ArrowDown}');
-    expect(screen.getByRole('button', { name: 'q' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'a' })).toHaveFocus();
     rerender(<SpellingKeyboard {...props} hiddenFromAT />);
     expect(screen.getByRole('button', { name: 'dot below e' })).toHaveAttribute('tabindex', '0');
   });

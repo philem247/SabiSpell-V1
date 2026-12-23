@@ -25,3 +25,8 @@ it('each pose has a distinct src', () => {
   });
   expect(new Set(srcs).size).toBe(5);
 });
+
+it('can be decorative', () => {
+  const { container } = render(<Mascot pose="happy" decorative />);
+  expect(container.querySelector('img')).toHaveAttribute('alt', '');
+});
