@@ -1,5 +1,6 @@
 import { Link, Navigate, Route, Routes, useParams, useSearchParams } from 'react-router';
 import { COLLECTIONS } from '../data/collections';
+import ResultScreen from '../screens/ResultScreen';
 import RoundScreen from '../screens/RoundScreen';
 import SettingsScreen from '../screens/SettingsScreen';
 import { useProfileStore } from '../store/profileStore';
@@ -57,7 +58,7 @@ export default function AppRoutes() {
         <Route element={<RequireOnboarded />}>
           <Route path="/collections" element={<CollectionLinks />} />
           <Route path="/play/:collectionId" element={<PlayScreen />} />
-          <Route path="/result" element={<PlaceholderScreen title="Round result" />} />
+          <Route path="/result" element={<ResultScreen />} />
           <Route path="/dashboard" element={<PlaceholderScreen title="Home" />} />
           <Route path="/profile" element={<PlaceholderScreen title="Profile" />} />
           <Route path="/settings" element={<SettingsScreen />} />

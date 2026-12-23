@@ -27,7 +27,7 @@ export default function Shell() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const inRound = pathname.startsWith('/play/');
-  const showNav = hasOnboarded && !inRound && pathname !== '/onboarding' && pathname !== '/placement';
+  const showNav = hasOnboarded && !inRound && pathname !== '/result' && pathname !== '/onboarding' && pathname !== '/placement';
   const close = () => setHelpOpen(false);
   const leave = () => {
     const { phase, setLeaveOpen } = useGameStore.getState();

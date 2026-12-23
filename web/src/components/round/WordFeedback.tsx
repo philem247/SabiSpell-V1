@@ -6,6 +6,7 @@ import { splitLetters } from '../../services/letters';
 import { getProverbForWord } from '../../services/wordbank';
 import type { SessionHistoryItem } from '../../store/gameStore';
 import Mascot from '../Mascot';
+import StickyActions from '../StickyActions';
 import Button from '../ui/Button';
 import Card from '../ui/Card';
 import Icon from '../ui/Icon';
@@ -136,15 +137,14 @@ export default function WordFeedback({ item, skill, practice, isLast, spellStrea
         )}
       </Card>
       <div className="text-base font-bold text-muted">{skillLine}</div>
-      {/* Sticky only on screens tall enough that it cannot cover the focused heading (WCAG 2.4.11). */}
-      <div className="bottom-0 mt-auto flex w-full flex-col gap-3 bg-background pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] [@media(min-height:32rem)]:sticky">
+      <StickyActions>
         <Button onClick={onNext}>{isLast ? 'See results' : 'Next word'}</Button>
         {!isLast && (
           <Button variant="secondary" onClick={onEnd}>
             End session
           </Button>
         )}
-      </div>
+      </StickyActions>
     </div>
   );
 }

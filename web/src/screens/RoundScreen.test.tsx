@@ -62,7 +62,7 @@ describe('RoundScreen', () => {
       expect(screen.getByRole('heading', { name: 'Correct!' })).toHaveFocus();
       click(i < 5 ? 'Next word' : 'See results');
     }
-    expect(screen.getByRole('heading', { level: 1, name: 'Round result' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Great session!' })).toBeInTheDocument();
     expect(game().sessionScore).toBe(5);
     expect(profile().word_history.classic).toHaveLength(5);
     expect(profile().energy).toBe(4);
@@ -73,7 +73,7 @@ describe('RoundScreen', () => {
     click('Start round');
     spellRight();
     click('End session');
-    expect(screen.getByRole('heading', { level: 1, name: 'Round result' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Great session!' })).toBeInTheDocument();
     expect(game()).toMatchObject({ isComplete: true, sessionScore: 1, phase: 'idle' });
     expect(game().sessionHistory).toHaveLength(1);
   });
@@ -122,9 +122,10 @@ describe('RoundScreen', () => {
       spellRight();
       if (i < 5) click('Next word');
     }
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Close' }));
     click('Close');
     click('Leave round');
-    expect(screen.getByRole('heading', { level: 1, name: 'Round result' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Great session!' })).toHaveFocus();
     expect(game()).toMatchObject({ isComplete: true, sessionScore: 5 });
   }, 20_000);
 
@@ -177,7 +178,7 @@ describe('RoundScreen', () => {
       profile().updateMissed('classic', 'sw_002', false);
     });
     click('Next word');
-    expect(screen.getByRole('heading', { level: 1, name: 'Round result' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Great session!' })).toBeInTheDocument();
     expect(game()).toMatchObject({ isComplete: true, sessionScore: 1 });
   });
 
