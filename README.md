@@ -52,6 +52,7 @@ Host `web/dist` on any static host. Vercel is the planned target (root directory
 - [Phase 1 UI addendum (design, accessibility and economy rules)](docs/superpowers/specs/2026-11-13-phase-1-ui-addendum.md)
 - [Phase 0 plan](docs/superpowers/plans/2026-11-12-phase-0-foundation.md)
 - [Phase 1c-A plan (foundation)](docs/superpowers/plans/2026-11-13-phase-1c-a-foundation.md)
+- [Phase 1c-B plan (spelling round)](docs/superpowers/plans/2026-11-13-phase-1c-b-spelling-round.md)
 - [Archived MVP docs](docs/archive/)
 
 The web app (`web/`) deploys to Vercel with `web/vercel.json`, which rewrites every route to `/index.html` so client-side routes survive a reload. Set the Vercel project root directory to `web`.

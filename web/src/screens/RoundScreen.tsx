@@ -43,7 +43,8 @@ export default function RoundScreen({ collection, practice }: { collection: Coll
       const s = useGameStore.getState();
       if (s.phase === 'idle') return;
       if (isRoundFinished(s)) s.endSession();
-      else s.startNewSession();
+      // Practice never touches the streak; only an abandoned scored round loses it.
+      else s.startNewSession({ spellStreak: s.practice ? s.spellStreak : 0 });
     },
     [],
   );
@@ -120,7 +121,7 @@ export default function RoundScreen({ collection, practice }: { collection: Coll
   const problem = g.phase === 'playing' ? hintProblem() : null;
   return (
     <section className="flex flex-col gap-1.5 py-1">
-      <h1 ref={headingRef} tabIndex={-1} className="sr-only">
+      <h1 id="word-heading" ref={headingRef} tabIndex={-1} className="sr-only">
         {`${g.practice ? 'Practice' : 'Spelling round'}, word ${number} of ${g.total}`}
       </h1>
       {g.phase === 'playing' && (
@@ -152,6 +153,7 @@ export default function RoundScreen({ collection, practice }: { collection: Coll
         <SpellingPad
           key={word.id}
           word={word}
+          describedBy="word-heading"
           value={g.input}
           onChange={g.setInput}
           onSubmit={() => submit()}
@@ -189,6 +191,7 @@ export default function RoundScreen({ collection, practice }: { collection: Coll
           spellStreak={g.spellStreak}
           onNext={next}
           onEnd={end}
+          onLeave={() => g.setLeaveOpen(true)}
         />
       )}
 

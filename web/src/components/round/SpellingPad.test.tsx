@@ -151,6 +151,15 @@ describe('SpellingPad', () => {
     expect(onSafeAction).not.toHaveBeenCalled();
   });
 
+  it('accessible input: Space replays without typing and ignores key repeat', () => {
+    useSettingsStore.setState({ accessibleInput: true });
+    render(<SpellingPad word={omi} value="" onChange={vi.fn()} audioFailed={false} {...on} />);
+    const field = screen.getByRole('textbox');
+    expect(fireEvent.keyDown(field, { key: ' ' })).toBe(false);
+    expect(fireEvent.keyDown(field, { key: ' ', repeat: true })).toBe(false);
+    expect(on.onReplay).toHaveBeenCalledTimes(1);
+  });
+
   it('accessible input: Enter blocks the default and ignores key repeat', () => {
     useSettingsStore.setState({ accessibleInput: true });
     render(<SpellingPad word={omi} value="omi" onChange={vi.fn()} audioFailed={false} {...on} />);

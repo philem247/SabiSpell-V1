@@ -22,9 +22,10 @@ interface WordFeedbackProps {
   spellStreak: number;
   onNext(): void;
   onEnd(): void;
+  onLeave?(): void;
 }
 
-export default function WordFeedback({ item, skill, practice, isLast, spellStreak, onNext, onEnd }: WordFeedbackProps) {
+export default function WordFeedback({ item, skill, practice, isLast, spellStreak, onNext, onEnd, onLeave }: WordFeedbackProps) {
   const { word, isCorrect, delta, reward, streakBonus } = item;
   const headingRef = useRef<HTMLHeadingElement>(null);
   const announceResult = useLiveStore((s) => s.announceResult);
@@ -48,9 +49,10 @@ export default function WordFeedback({ item, skill, practice, isLast, spellStrea
   }, [announceResult, spoken]);
 
   useGameKeys((e) => {
-    if (e.key !== 'Enter') return;
+    const command = { Enter: onNext, Escape: onLeave }[e.key];
+    if (!command) return;
     e.preventDefault();
-    onNext();
+    command();
   });
 
   const skillLine = !practice && (

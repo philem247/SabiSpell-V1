@@ -134,11 +134,12 @@ export default function PlacementScreen() {
           <div className="h-full rounded-full bg-brand-600" style={{ width: `${(used.length / total) * 100}%` }} />
         </div>
       </div>
-      <h1 ref={headingRef} tabIndex={-1} className="sr-only">{`Placement test, word ${used.length} of ${total}`}</h1>
+      <h1 id="word-heading" ref={headingRef} tabIndex={-1} className="sr-only">{`Placement test, word ${used.length} of ${total}`}</h1>
       <p aria-hidden="true" className="text-xl font-extrabold">{`Word ${used.length} of ${total}`}</p>
       <SpellingPad
         key={word.id}
         word={word}
+        describedBy="word-heading"
         value={value}
         onChange={setValue}
         onSubmit={submit}

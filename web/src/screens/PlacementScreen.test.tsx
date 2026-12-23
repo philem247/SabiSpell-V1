@@ -56,6 +56,13 @@ describe('PlacementScreen', () => {
     expect(screen.getByText('Word 1 of 8')).toBeInTheDocument();
   });
 
+  it('accessible input: the field is described by the word number', () => {
+    useSettingsStore.setState({ accessibleInput: true });
+    renderAt();
+    click('Start');
+    expect(screen.getByRole('textbox')).toHaveAccessibleDescription('Placement test, word 1 of 8');
+  });
+
   it.each([
     [8, 'Great start!'],
     [4, 'Great start!'],

@@ -115,6 +115,56 @@ describe('RoundScreen', () => {
     expect(profile().energy).toBe(4);
   });
 
+  it.each([
+    ['a practice round keeps', '/play/classic?practise=1', 'Start practice', 3],
+    ['a scored round resets', '/play/classic', 'Start round', 0],
+  ])('abandoning %s the streak', (_, path, start, streak) => {
+    profile().updateMissed('classic', 'sw_001', true);
+    game().startNewSession({ spellStreak: 3 });
+    const { unmount } = renderAt(path);
+    click(start);
+    unmount();
+    expect(game()).toMatchObject({ phase: 'idle', currentWord: null, spellStreak: streak });
+  });
+
+  it('a finished practice round keeps the streak for the next scored round', () => {
+    profile().updateMissed('classic', 'sw_001', true);
+    game().startNewSession({ spellStreak: 3 });
+    const practice = renderAt('/play/classic?practise=1');
+    click('Start practice');
+    spellRight();
+    practice.unmount();
+    renderAt();
+    click('Start round');
+    expect(game()).toMatchObject({ practice: false, spellStreak: 3 });
+  });
+
+  it('Esc on the feedback screen opens the leave dialog; Enter and Esc there stay on the word', async () => {
+    const user = userEvent.setup();
+    renderAt();
+    click('Start round');
+    spellRight();
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('dialog', { name: 'Leave this round?' })).toBeInTheDocument();
+    fireEvent.keyDown(document.body, { key: 'Enter' });
+    expect(game().phase).toBe('feedback');
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(game().phase).toBe('feedback');
+  });
+
+  it('accessible input: the field is described by the word number, and it follows the word', () => {
+    useSettingsStore.setState({ accessibleInput: true });
+    renderAt();
+    click('Start round');
+    const field = () => screen.getByRole('textbox', { name: 'Type the word you heard' });
+    expect(field()).toHaveAccessibleDescription('Spelling round, word 1 of 5');
+    fireEvent.change(field(), { target: { value: game().currentWord!.text } });
+    click('Check answer');
+    click('Next word');
+    expect(field()).toHaveAccessibleDescription('Spelling round, word 2 of 5');
+  });
+
   it('leaving a finished round goes to the result screen', () => {
     renderAt();
     click('Start round');

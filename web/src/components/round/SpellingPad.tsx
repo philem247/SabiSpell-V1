@@ -23,6 +23,8 @@ interface SpellingPadProps {
   audioFailed: boolean;
   onLeave?(): void;
   hint?: ReactNode;
+  /** Id of the text that says which word this is, for the accessible field. */
+  describedBy?: string;
 }
 
 const LIT_MS = 120;
@@ -36,6 +38,7 @@ export default function SpellingPad({
   audioFailed,
   onLeave,
   hint,
+  describedBy,
 }: SpellingPadProps) {
   const announce = useAnnounce();
   const accessible = useSettingsStore((s) => s.accessibleInput);
@@ -122,6 +125,7 @@ export default function SpellingPad({
               ref={inputRef}
               type="text"
               aria-label="Type the word you heard"
+              aria-describedby={describedBy}
               lang={word.language}
               autoComplete="off"
               autoCorrect="off"
@@ -135,6 +139,10 @@ export default function SpellingPad({
                   // Or the same press clicks whatever submit moves focus to.
                   e.preventDefault();
                   if (!e.repeat) submit();
+                }
+                if (e.key === ' ') {
+                  e.preventDefault();
+                  if (!e.repeat) onReplay();
                 }
                 if (e.key === 'Escape') {
                   e.preventDefault();
