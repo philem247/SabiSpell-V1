@@ -115,10 +115,33 @@ h2[tabindex="-1"]:focus {
   .anim-slide { animation: sabi-slide 220ms ease-out; }
 }
 
-/* The placement test must stay calm: no motion at all below this attribute. */
-[data-still] * {
+/* The placement test must stay calm: no motion below this attribute, except the progress fill. */
+[data-still] *:not(.progress-fill) {
   animation: none !important;
   transition: none !important;
+}
+
+/* The reserved scrollbar strip must not push centred screens off centre. The round and placement test never
+   scroll in normal use, so they give the strip back and span the whole window. */
+@media (min-width: 48rem) {
+  html { scrollbar-gutter: stable both-edges; }
+  /* The strips are painted with the body colour, so it matches the page tint around the column. */
+  body { background: var(--color-page-tint); }
+}
+html:has([data-wide]) {
+  scrollbar-gutter: auto;
+}
+
+/* Word progress. The bar remounts with each word, so it animates from the previous word's share. */
+.progress-fill {
+  transform-origin: left;
+  transform: scaleX(var(--to));
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes sabi-progress {
+    from { transform: scaleX(var(--from)); }
+  }
+  :root:not([data-reduce-motion="true"]) .progress-fill { animation: sabi-progress 400ms ease-out; }
 }
 
 /* Motion: 1 means animate, 0 means do not. Components read this through useReducedMotion. */
@@ -152,4 +175,27 @@ h2[tabindex="-1"]:focus {
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
   scroll-behavior: auto !important;
+}
+
+/* Round and placement: one column whose sizes follow the viewport height. A normal phone (under 768 wide,
+   over 704 tall) keeps the utility classes. Unlayered, so these win over them. */
+@media (min-width: 48rem), (max-height: 44rem) {
+  .play .play-stack { gap: clamp(0.25rem, 3dvh - 1rem, 1.5rem); }
+  .play .play-speaker { width: clamp(3rem, 14dvh - 2rem, 8rem); height: clamp(3rem, 14dvh - 2rem, 8rem); }
+  .play .play-sentence { padding-block: clamp(0.25rem, 3dvh - 1rem, 1.25rem); }
+  .play .play-sentence p[lang]:first-child { font-size: clamp(1rem, 2.4dvh, 1.75rem); line-height: 1.4; }
+  .play .play-slot { min-height: clamp(2.5rem, 7dvh, 4.5rem); max-width: clamp(3rem, 7dvh, 4.5rem); }
+  /* 6px of padding around the face keeps the hit area at 44px or more. */
+  .play .play-key { min-height: clamp(2.375rem, 7dvh - 0.5rem, 4.5rem); font-size: clamp(1.25rem, 2.6dvh, 1.75rem); }
+  .play .play-action { min-height: clamp(2.75rem, 6.5dvh, 4rem); }
+}
+@media (max-height: 44rem) {
+  .play .play-replay { flex-direction: row; justify-content: center; gap: 0.5rem; }
+}
+@media (max-width: 47.999rem) and (max-height: 44rem) {
+  .play .play-slots { gap: 0.25rem; }
+  .play .play-slot { min-width: 1.125rem; }
+}
+@media (min-width: 64rem) and (min-height: 48rem) {
+  .play .play-shortcuts { display: block; }
 }

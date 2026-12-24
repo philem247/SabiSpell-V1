@@ -1,5 +1,4 @@
 import {
-  ArrowLeft01Icon,
   BoltIcon,
   Cancel01Icon,
   Coins01Icon,
@@ -34,8 +33,11 @@ export const ICONS = {
   cross: el(Cancel01Icon),
   check: el(Tick02Icon),
   star: el(StarIcon),
-  // No backspace glyph in the free set: left arrow stands in. Buttons using it carry their own accessible name.
-  backspace: el(ArrowLeft01Icon),
+  // Not in the free set, so drawn here: a tag outline with a cross.
+  backspace: el([
+    ['path', { d: 'M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7z', stroke: 'currentColor', strokeWidth: '1.5', strokeLinejoin: 'round', key: '0' }],
+    ['path', { d: 'm11.5 9.5 5 5m0-5-5 5', stroke: 'currentColor', strokeWidth: '1.5', strokeLinecap: 'round', key: '1' }],
+  ]),
 } as const;
 
 export type IconName = keyof typeof ICONS;

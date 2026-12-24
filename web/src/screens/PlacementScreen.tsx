@@ -10,6 +10,7 @@ import Modal from '../components/ui/Modal';
 import { Config } from '../config';
 import { COLLECTIONS } from '../data/collections';
 import { useWordAudio } from '../hooks/useWordAudio';
+import { progressStyle } from '../lib/progress';
 import { isSameSpelling } from '../services/letters';
 import { computePlacementSSR, nextPlacementWord, type PlacementAnswer } from '../services/placement';
 import { getRank } from '../services/titles';
@@ -120,7 +121,7 @@ export default function PlacementScreen() {
 
   const total = Config.PLACEMENT_WORDS;
   return (
-    <section data-still="" className={`${SCREEN} max-w-xl gap-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:max-w-2xl lg:max-w-[76rem]`}>
+    <section data-still="" className={`${SCREEN} max-w-xl gap-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:max-w-[44rem]`}>
       <div className="flex items-center gap-3">
         <IconButton icon="close" label="Close" onClick={() => setLeaving(true)} />
         <div
@@ -131,7 +132,8 @@ export default function PlacementScreen() {
           aria-valuenow={used.length}
           className="h-4 flex-1 overflow-hidden rounded-full bg-border"
         >
-          <div className="h-full rounded-full bg-brand-600" style={{ width: `${(used.length / total) * 100}%` }} />
+          {/* The key restarts the fill animation for each word. */}
+          <div key={used.length} className="progress-fill h-full rounded-full bg-brand-600" style={progressStyle(used.length, total)} />
         </div>
       </div>
       <h1 id="word-heading" ref={headingRef} tabIndex={-1} className="sr-only">{`Placement test, word ${used.length} of ${total}`}</h1>

@@ -108,11 +108,12 @@ export default function SpellingPad({
   });
 
   return (
-    <div className="flex flex-1 flex-col">
-    <div className="flex flex-1 flex-col gap-1.5 lg:grid lg:flex-none lg:grid-cols-2 lg:gap-6">
-      <div className="flex flex-col gap-1.5 md:gap-3 lg:justify-center lg:rounded-2xl lg:border-2 lg:border-border lg:bg-surface lg:p-8">
+    <div className="play flex flex-1 flex-col">
+    {/* One column at every size; sizes for larger and short screens are in index.css. */}
+    <div className="play-stack flex flex-1 flex-col gap-1.5 md:justify-center">
+      <div className="play-stack flex flex-col gap-1.5">
         <SpeakerPanel failed={audioFailed} onReplay={onReplay} clue={word.definition} />
-        <Card className="px-3 py-2 md:py-5 md:text-center md:text-xl">
+        <Card className="play-sentence px-3 py-2">
           <MaskedSentence word={word} />
         </Card>
         <div>
@@ -169,7 +170,7 @@ export default function SpellingPad({
         {hint}
       </div>
       {/* A white panel: bleeding over the page padding on phones, a rounded card from md up. */}
-      <div className="-mx-4 mt-auto flex flex-col gap-1.5 border-t border-border bg-surface px-1 pt-1.5 md:mx-auto md:w-full md:max-w-[35rem] md:rounded-2xl md:border-2 md:p-2 lg:mx-0 lg:mt-0 lg:max-w-none lg:justify-center">
+      <div className="-mx-4 mt-auto flex flex-col gap-1.5 border-t border-border bg-surface px-1 pt-1.5 md:mx-0 md:mt-0 md:rounded-2xl md:border-2 md:p-2">
         <SpellingKeyboard
           yoruba={yoruba}
           onLetter={press}
@@ -178,13 +179,13 @@ export default function SpellingPad({
           lit={lit}
           hiddenFromAT={accessible}
         />
-        <Button className="mx-2 md:mx-0" aria-label="Check answer" onClick={submit} onMouseDown={(e) => e.preventDefault()}>
+        <Button className="play-action mx-2 md:mx-0" aria-label="Check answer" onClick={submit} onMouseDown={(e) => e.preventDefault()}>
           Check
         </Button>
       </div>
     </div>
       {canType && (
-        <p className="mt-auto hidden pt-4 text-center text-sm font-bold text-muted lg:block">
+        <p className="play-shortcuts mt-auto hidden pt-2 text-center text-sm font-bold text-muted">
           Enter to check, Space to replay, Esc to leave
         </p>
       )}

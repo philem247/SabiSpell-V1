@@ -10,6 +10,7 @@ import Modal from '../components/ui/Modal';
 import { useAnnounce } from '../hooks/useAnnounce';
 import { useWordAudio } from '../hooks/useWordAudio';
 import { isDialogOpen } from '../lib/dialog';
+import { progressStyle } from '../lib/progress';
 import { playEffect } from '../services/effects';
 import { letterName, splitLetters } from '../services/letters';
 import { stopWord } from '../services/wordAudio';
@@ -120,7 +121,7 @@ export default function RoundScreen({ collection, practice }: { collection: Coll
   const number = g.sessionWords.length;
   const problem = g.phase === 'playing' ? hintProblem() : null;
   return (
-    <section className="flex flex-col gap-1.5 py-1 md:flex-1 md:gap-3 lg:pt-3">
+    <section className="flex flex-col gap-1.5 py-1 md:mx-auto md:w-full md:max-w-[44rem] md:flex-1">
       <h1 id="word-heading" ref={headingRef} tabIndex={-1} className="sr-only">
         {`${g.practice ? 'Practice' : 'Spelling round'}, word ${number} of ${g.total}`}
       </h1>
@@ -134,7 +135,7 @@ export default function RoundScreen({ collection, practice }: { collection: Coll
               {`${g.secondsLeft}s`}
             </span>
           )}
-          {!g.practice && <Chip variant="coins" value={coins} className="lg:hidden" />}
+          {!g.practice && <Chip variant="coins" value={coins} className="md:hidden" />}
         </div>
         <div
           role="progressbar"
@@ -144,7 +145,7 @@ export default function RoundScreen({ collection, practice }: { collection: Coll
           aria-valuenow={number}
           className="h-2 overflow-hidden rounded-full border border-border-strong bg-surface"
         >
-          <div className="h-full rounded-full bg-brand-600" style={{ width: `${(number / g.total) * 100}%` }} />
+          <div className="progress-fill h-full rounded-full bg-brand-600" style={progressStyle(number, g.total)} />
         </div>
         </>
       )}
@@ -166,6 +167,7 @@ export default function RoundScreen({ collection, practice }: { collection: Coll
                 {/* aria-disabled, not disabled: the button keeps focus and explains itself. */}
                 <Button
                   variant="hint"
+                  className="play-action"
                   skill={skill}
                   aria-disabled={problem ? true : undefined}
                   aria-describedby={problem ? 'hint-problem' : undefined}

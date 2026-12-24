@@ -89,7 +89,7 @@ Loading skeletons; audio failed; offline banner; streak at risk; streak broken; 
 
 ## 6. Layout rules
 
-- Mobile first. Tablet (768) widens the column and enlarges keys. Desktop (1280): left rail navigation replaces the bottom nav; round is two panels (sentence and slots left, keyboard and Check right); collections is a 3-column grid; profile is two columns.
+- Mobile first. Tablet (768) widens the column and enlarges keys. Desktop (1280): left rail navigation replaces the bottom nav; the round and placement test are ONE centred column at every size, in phone order (header, progress, speaker, sentence, slots, note/proverb/hint, keyboard directly under it, Check), max 44rem wide, with sizes scaling with viewport height so Check needs no scrolling (no side-by-side panels; this overrides the two-panel Figma desktop frames); collections is a 3-column grid; profile is two columns.
 - Use `pointer`/`hover` media queries for touch versus mouse behaviour, not width alone.
 - Page tint (brand-50) is for desktop and tablet gutters; app background stays `#F6F9FD`.
 - Top safe area: leave about 44px for status bars on installed PWAs.
