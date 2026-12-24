@@ -8,6 +8,7 @@ import Button from '../components/ui/Button';
 import Chip from '../components/ui/Chip';
 import Modal from '../components/ui/Modal';
 import { useAnnounce } from '../hooks/useAnnounce';
+import { useLeaveGuard } from '../hooks/useLeaveGuard';
 import { useWordAudio } from '../hooks/useWordAudio';
 import { isDialogOpen } from '../lib/dialog';
 import { progressStyle } from '../lib/progress';
@@ -21,6 +22,8 @@ import { useSettingsStore } from '../store/settingsStore';
 import type { CollectionId } from '../types';
 
 const WARN_AT_SECONDS = 10;
+const roundInProgress = () => useGameStore.getState().phase !== 'idle';
+const askToLeave = () => useGameStore.getState().setLeaveOpen(true);
 
 export default function RoundScreen({ collection, practice }: { collection: CollectionId; practice: boolean }) {
   const navigate = useNavigate();
@@ -37,6 +40,7 @@ export default function RoundScreen({ collection, practice }: { collection: Coll
   const [loading, setLoading] = useState(false);
   const attempt = useRef(0);
   const word = g.currentWord;
+  const allowLeave = useLeaveGuard(roundInProgress, askToLeave);
 
   // Leaving the screen ends the round: finished rounds stay readable on /result, unfinished ones are dropped.
   useEffect(
@@ -88,6 +92,13 @@ export default function RoundScreen({ collection, practice }: { collection: Coll
     const problem = hintProblem();
     if (problem || !takeHint()) return announce(problem ?? 'The hint did not work. Try again.');
     announce(`Hint: ${letterName(splitLetters(useGameStore.getState().input).at(-1)!)}`);
+  };
+
+  const leave = () => {
+    // End a finished round first, so the result screen renders its heading straight away.
+    if (isRoundFinished(g)) return end();
+    allowLeave();
+    navigate('/collections');
   };
 
   const ticking = g.phase === 'playing' && timed && !failed && !loading;
@@ -208,8 +219,7 @@ export default function RoundScreen({ collection, practice }: { collection: Coll
         onSafeAction={() => g.setLeaveOpen(false)}
       >
         <Button onClick={() => g.setLeaveOpen(false)}>Keep playing</Button>
-        {/* End a finished round first, so the result screen renders its heading straight away. */}
-        <Button variant="secondary" onClick={() => (isRoundFinished(g) ? end() : navigate('/collections'))}>
+        <Button variant="secondary" onClick={leave}>
           Leave round
         </Button>
       </Modal>

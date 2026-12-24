@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Config } from '../config';
 import { COLLECTIONS } from '../data/collections';
-import { calculateSSRDelta } from './ssr';
 import { computePlacementSSR, nextPlacementWord } from './placement';
 
 describe('computePlacementSSR', () => {
@@ -47,7 +46,7 @@ describe('placement simulation on the classic collection', () => {
       const w = nextPlacementWord(ssr, COLLECTIONS.classic.words, used, () => 0);
       if (!w) throw new Error('ran out of words');
       used.push(w.id);
-      ssr += calculateSSRDelta(ssr, w.ssr, isCorrectFor(w.ssr), Config.PLACEMENT_K_FACTOR);
+      ssr = computePlacementSSR([{ wordSSR: w.ssr, isCorrect: isCorrectFor(w.ssr) }], ssr);
     }
     return { ssr, used };
   };
@@ -64,6 +63,51 @@ describe('placement simulation on the classic collection', () => {
 
   it('places a perfect player above a player who misses everything', () => {
     expect(run(() => true).ssr).toBeGreaterThan(run(() => false).ssr);
+  });
+});
+
+describe('placement bounds with the real Classic words', () => {
+  // The fixed ends cover the easiest and hardest pick at every step; the rest are spread seeds.
+  const rngs = [() => 0, () => 0.999999, ...Array.from({ length: 500 }, (_, seed) => {
+    let s = (seed + 1) * 7919;
+    return () => (s = (s * 48271) % 2147483647) / 2147483647;
+  })];
+  const place = (isCorrect: boolean | ((i: number) => boolean), rng: () => number) => {
+    const answers: { wordSSR: number; isCorrect: boolean }[] = [];
+    const used: string[] = [];
+    for (let i = 0; i < Config.PLACEMENT_WORDS; i++) {
+      const w = nextPlacementWord(computePlacementSSR(answers), COLLECTIONS.classic.words, used, rng)!;
+      used.push(w.id);
+      answers.push({ wordSSR: w.ssr, isCorrect: typeof isCorrect === 'function' ? isCorrect(i) : isCorrect });
+    }
+    return computePlacementSSR(answers);
+  };
+
+  it('all wrong ends in Explorer', () => {
+    for (const rng of rngs) {
+      const skill = place(false, rng);
+      expect(skill).toBeGreaterThanOrEqual(600);
+      expect(skill).toBeLessThanOrEqual(899);
+    }
+  });
+
+  it('all right ends at Linguist or above', () => {
+    for (const rng of rngs) expect(place(true, rng)).toBeGreaterThanOrEqual(1500);
+  });
+
+  it('4 of 8 right typically stays near the start, in any order', () => {
+    // Every order of four right and four wrong, as a bit mask.
+    const orders = Array.from({ length: 256 }, (_, m) => m).filter((m) => m.toString(2).replace(/0/g, '').length === 4);
+    const skills = orders.flatMap((m) => rngs.slice(0, 50).map((rng) => place((i) => Boolean(m & (1 << i)), rng)));
+    skills.sort((a, b) => a - b);
+    const median = skills[skills.length >> 1];
+    expect(median).toBeGreaterThanOrEqual(950);
+    expect(median).toBeLessThanOrEqual(1250);
+  });
+
+  it('weighs a right and a wrong answer equally', () => {
+    const at = (isCorrect: boolean) => computePlacementSSR([{ wordSSR: 1100, isCorrect }]) - 1100;
+    expect(at(true)).toBe(-at(false));
   });
 });
 

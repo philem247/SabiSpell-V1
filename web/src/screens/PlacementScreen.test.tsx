@@ -1,11 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import AppRoutes from '../app/AppRoutes';
 import { COLLECTIONS } from '../data/collections';
 import { getRank } from '../services/titles';
 import { useProfileStore } from '../store/profileStore';
 import { useSettingsStore } from '../store/settingsStore';
+import { MemoryRouter } from '../test-router';
 
 const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 /** Finds keys by data-key: role queries over 27 buttons are too slow for whole rounds. */
@@ -88,8 +88,8 @@ describe('PlacementScreen', () => {
     expect(seen.size).toBe(8);
     expect(screen.getByRole('heading', { level: 1, name: 'You are ready, Ade' })).toHaveFocus();
     const skill = profile().ssr.classic;
-    if (correct === 8) expect(skill).toBeGreaterThan(1100);
-    if (correct === 0) expect(skill).toBeLessThan(1100);
+    if (correct === 8) expect(skill).toBeGreaterThanOrEqual(1500);
+    if (correct === 0) expect(skill).toBeLessThan(900);
     // Spoken order: label, then number.
     expect(screen.getByText('Your starting skill level').nextElementSibling).toHaveTextContent(String(skill));
     expect(screen.getByText('Your skill level goes up when you spell harder words.')).toBeInTheDocument();

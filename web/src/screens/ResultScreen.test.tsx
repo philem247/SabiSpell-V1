@@ -1,6 +1,5 @@
 import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import AppRoutes from '../app/AppRoutes';
 import { COLLECTIONS } from '../data/collections';
@@ -9,6 +8,7 @@ import { useCountUp } from '../hooks/useCountUp';
 import { useGameStore } from '../store/gameStore';
 import { useProfileStore } from '../store/profileStore';
 import { resultPose } from './ResultScreen';
+import { MemoryRouter } from '../test-router';
 
 const [first, second] = COLLECTIONS.classic.words;
 

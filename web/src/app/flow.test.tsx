@@ -1,11 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
 import { beforeEach, expect, it } from 'vitest';
 import { splitLetters } from '../services/letters';
 import { useGameStore } from '../store/gameStore';
 import { useProfileStore } from '../store/profileStore';
 import AppRoutes from './AppRoutes';
+import { MemoryRouter } from '../test-router';
 
 const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 /** Finds keys by data-key: role queries over 27 buttons are too slow for whole rounds. */

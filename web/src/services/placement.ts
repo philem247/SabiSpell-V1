@@ -14,7 +14,8 @@ export function computePlacementSSR(
 ): number {
   const start = Number.isFinite(startSSR) ? clampSSR(startSSR) : Config.SSR_START;
   return answers.reduce(
-    (ssr, a) => ssr + calculateSSRDelta(ssr, a.wordSSR, a.isCorrect, Config.PLACEMENT_K_FACTOR),
+    // Right and wrong weigh the same here, so a half-right player stays near the start.
+    (ssr, a) => ssr + calculateSSRDelta(ssr, a.wordSSR, a.isCorrect, Config.PLACEMENT_K_FACTOR, 1),
     start,
   );
 }

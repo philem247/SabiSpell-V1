@@ -36,6 +36,11 @@ describe('index.css accessibility base', () => {
     expect(css).toMatch(/scrollbar-gutter:\s*stable/);
   });
 
+  it('keeps solid buttons and progress fills visible in forced colors', () => {
+    expect(css).toMatch(/\.bg-brand-600:not\(\.progress-fill\)\s*\{\s*border:\s*2px solid ButtonText/);
+    expect(css).toMatch(/\.progress-fill,\s*\[data-testid=["']?xp-fill["']?\]\s*\{\s*forced-color-adjust:\s*none;\s*background:\s*CanvasText/);
+  });
+
   it('hides the outline only for programmatic h1 focus after route change', () => {
     expect(css).toMatch(/h1\[tabindex=["']?-1["']?\]:focus\s*\{\s*outline:\s*none/);
   });

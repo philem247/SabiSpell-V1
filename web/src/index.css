@@ -76,6 +76,10 @@ h2[tabindex="-1"]:focus {
     outline: 3px solid CanvasText;
     box-shadow: none;
   }
+  /* Forced colors drop background fills: give solid buttons an edge and keep the bar fills. */
+  .bg-brand-600:not(.progress-fill) { border: 2px solid ButtonText; }
+  .progress-fill,
+  [data-testid="xp-fill"] { forced-color-adjust: none; background: CanvasText; }
 }
 
 /* Feedback motion. Transform and opacity only, never looping. Not defined at all when the OS asks for less motion. */

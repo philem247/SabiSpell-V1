@@ -9,6 +9,7 @@ import IconButton from '../components/ui/IconButton';
 import Modal from '../components/ui/Modal';
 import { Config } from '../config';
 import { COLLECTIONS } from '../data/collections';
+import { useLeaveGuard } from '../hooks/useLeaveGuard';
 import { useWordAudio } from '../hooks/useWordAudio';
 import { progressStyle } from '../lib/progress';
 import { isSameSpelling } from '../services/letters';
@@ -43,6 +44,10 @@ export default function PlacementScreen() {
   const [leaving, setLeaving] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const word = used.at(-1);
+  const allowLeave = useLeaveGuard(
+    () => word !== undefined && skill === null,
+    () => setLeaving(true),
+  );
 
   useEffect(() => {
     if (skill !== null || (word && !accessible)) headingRef.current?.focus();
@@ -156,7 +161,13 @@ export default function PlacementScreen() {
         onSafeAction={() => setLeaving(false)}
       >
         <Button onClick={() => setLeaving(false)}>Keep going</Button>
-        <Button variant="secondary" onClick={() => navigate('/onboarding', { replace: true })}>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            allowLeave();
+            navigate('/onboarding', { replace: true });
+          }}
+        >
           Leave
         </Button>
       </Modal>

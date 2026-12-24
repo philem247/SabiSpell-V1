@@ -1,11 +1,11 @@
 import axe from 'axe-core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useGameStore } from '../store/gameStore';
 import { useProfileStore } from '../store/profileStore';
 import { useSettingsStore } from '../store/settingsStore';
 import AppRoutes from './AppRoutes';
+import { MemoryRouter } from '../test-router';
 
 const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 const open = (path: string, state?: unknown) =>

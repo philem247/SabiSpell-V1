@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useProfileStore } from '../store/profileStore';
 import AppRoutes from './AppRoutes';
+import { MemoryRouter } from '../test-router';
 
 function renderAt(path: string) {
   return render(

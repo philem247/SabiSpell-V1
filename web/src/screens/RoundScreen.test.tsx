@@ -1,6 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import AppRoutes from '../app/AppRoutes';
 import { useLiveStore } from '../hooks/useAnnounce';
@@ -8,6 +7,7 @@ import { splitLetters } from '../services/letters';
 import { useGameStore } from '../store/gameStore';
 import { useProfileStore } from '../store/profileStore';
 import { useSettingsStore } from '../store/settingsStore';
+import { MemoryRouter } from '../test-router';
 
 const game = () => useGameStore.getState();
 const profile = () => useProfileStore.getState();
