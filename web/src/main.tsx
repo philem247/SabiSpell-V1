@@ -21,6 +21,9 @@ import './index.css';
 
 installCrossTabSync();
 
+// Download all audio for offline play once the worker is up; does not delay first paint.
+navigator.serviceWorker?.ready.then((r) => r.active?.postMessage('warm-audio'));
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
