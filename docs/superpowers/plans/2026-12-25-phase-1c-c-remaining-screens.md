@@ -42,7 +42,7 @@
 
 ## Choices this plan had to make
 
-The specs leave these open, or they conflict with an owner rule or with Figma. Each has a default; the owner can change it before the named task starts.
+The specs leave these open, or they conflict with an owner rule or with Figma. **The owner approved them on 2026-12-25**, including adding the streak freeze, "How to play" and "About skill level", and "Change username" to this plan. Rows 22-24 came with those additions; the owner approved them the same day.
 
 | # | Rule | Default in this plan | Task |
 |---|---|---|---|
@@ -53,11 +53,11 @@ The specs leave these open, or they conflict with an owner rule or with Figma. E
 | 5 | Energy and starter coins per player | Each player has their own energy and coins; only the first player on a device gets starter coins | 5 |
 | 6 | "Resume round" card (Figma) | Left out: leaving a round ends it, so there is nothing to resume | 6 |
 | 7 | "Round 12 · 4 words to next level" (no such data) | "12 of 50 words to graduation" | 6 |
-| 8 | Streak freeze (economy rule, not yet built; Figma streak states) | Not built. "Streak at risk" and "Streak ended" show without freeze buttons. Needs its own small plan | 6 |
+| 8 | Streak freeze (addendum section 4) | Built: 150 coins, hold at most 2, per player. The Pro weekly free freeze is not built | 6a |
 | 9 | Igbo, Hausa, Exam prep (no word banks; Figma says "First 50 words free", "Unlock with Pro") | "Coming soon" cards. No free-words promise and no unlock button until Phase 5 | 7 |
 | 10 | Profile "Accuracy" and "Best streak" (not stored) | New counters. Accuracy starts counting now and shows "–" until the first answer. "Best streak" is the best day streak | 1, 8 |
 | 11 | Rank on the profile when collections differ | Highest Skill level among playable collections | 8 |
-| 12 | Settings rows in Figma: Change username, How to play, About skill level | Not in this plan. Settings keeps its toggles | - |
+| 12 | Settings rows in Figma: Change username, How to play, About skill level | All three built. A rename keeps progress and replaces the old saved name | 8a, 8b |
 | 13 | Exam format | 20 random words from the collection, no hints, no energy cost, no right/wrong feedback between words, no XP or coins per word, no Skill level change | 9 |
 | 14 | Exam timer | 45s per word, follows the "Word timer" setting (WCAG 2.2.1). On time-out a "Next word" button appears (audio needs a tap) | 9 |
 | 15 | Leaving the exam | Counts as submitting: unanswered words are wrong, 24h cooldown if not passed. A reload or closed tab is not recorded (no server) | 9 |
@@ -67,12 +67,16 @@ The specs leave these open, or they conflict with an owner rule or with Figma. E
 | 19 | "Loading skeletons": all data is bundled, so nothing loads after start | One static skeleton in `index.html` for the first download; no per-screen skeletons | 11 |
 | 20 | Service-worker update | Banner "A new version is ready" with Update; other tabs reload when idle | 12 |
 | 21 | Refill price shown as 30 coins in Figma | Keep the economy rule (8b) already in the code | - |
+| 22 | When a freeze is used | Automatically, only when held freezes cover every missed day. If exactly one short, the "Streak ended" dialog sells it (as in Figma) | 6a |
+| 23 | When a freeze can be bought | Only while the streak is at risk (the Figma card) | 6a |
+| 24 | Esc on "Streak ended" | Closes without ending the streak; the dialog returns on the next visit | 6a |
 
 ## Needs a server, not built
 
 - Notifications while the app is closed (scheduled push).
 - Username "taken" across devices, accounts, optional PIN.
 - Trusted time: energy refill, streak, 24h exam cooldown and daily caps can be changed by editing the device clock or storage.
+- Trusted dates for streak freezes.
 - Exam anti-cheat (reload to redraw words) and starter coins once per real person.
 - Verifiable certificates.
 - Pro purchase, paywall, Pro collections.
@@ -82,7 +86,7 @@ The specs leave these open, or they conflict with an owner rule or with Figma. E
 New:
 - `src/hooks/{useEnergy,useOnline}.ts`
 - `src/services/{energyNotice,players,exam,dates,swUpdate}.ts`, `src/store/examActions.ts`
-- `src/components/{EnergyCountdown,EnergyWatcher,PlayerList,CollectionCard,Confetti,UpdateBanner,LoadError}.tsx`
+- `src/components/{EnergyCountdown,EnergyWatcher,PlayerList,CollectionCard,Confetti,UpdateBanner,LoadError,HelpDialog,SettingsRow}.tsx`
 - `src/screens/{Dashboard,Collections,Profile,GraduationExam,Certificate}Screen.tsx`
 
 Modified: `src/config.ts`, `src/store/{profileStore,settingsStore,crossTab,roundActions}.ts`, `src/services/{streak,energy}.ts`, `src/app/{AppRoutes,Shell}.tsx`, `src/App.tsx`, `src/main.tsx`, `src/sw.js`, `vite.config.ts`, `index.html`, `src/index.css`, `src/components/{nav/MainNav,ui/EnergyPips,ui/Modal,round/OutOfEnergy,round/RoundStart}.tsx`, `src/screens/{Onboarding,Settings}Screen.tsx`.
@@ -1137,6 +1141,300 @@ In `AppRoutes.tsx` use `<DashboardScreen />` for `/dashboard`.
 
 ---
 
+### Task 6a: Streak freeze
+
+Check frames `60:1708` (freeze card under the at-risk chip) and `60:1861` ("Use a freeze (150 coins)").
+
+**Rules** (addendum section 4: 150 coins, hold at most 2; the Pro weekly free freeze is not built):
+- A *missed day* is a whole local day with no scored play, between `last_played_date` and today.
+- One freeze covers one missed day. Held freezes are used **automatically**, on the next dashboard visit or the next scored answer, only when they cover **all** missed days. Otherwise none is used up.
+- A covered gap moves `last_played_date` to yesterday. The streak number does not grow for frozen days; playing today continues it.
+- If the player is exactly **one** freeze short, the "Streak ended" dialog sells that one (150 coins) and uses it together with any held ones.
+- Clock rewind: a rewound date counts as no missed day, and `last_played_date` never moves backwards, so a freeze cannot be used twice or refunded. Trusted time needs the server.
+- Freezes are part of the profile, so each player on the device has their own.
+
+**Files:**
+- Modify: `src/config.ts`, `src/services/streak.ts`, `src/store/profileStore.ts`, `src/screens/DashboardScreen.tsx`
+- Test: `src/store/freeze.test.ts`, `src/screens/DashboardScreen.test.tsx`
+
+**Interfaces:**
+- Consumes: `streakStatus`, `endStreak`, `mergeProfile` (Task 1), `DashboardScreen` (Task 6).
+- Produces: `Config.STREAK_FREEZE_PRICE = 150`, `Config.STREAK_FREEZE_MAX = 2`; `Profile.streak_freezes`; `missedDays(lastPlayed: string, today: string): number`; `dayBefore(iso: string): string`; `coverMissedDays(streak, lastPlayed, freezes, today): { lastPlayed: string; freezes: number }`; actions `buyFreeze(): boolean`, `applyFreezes(today?: string): boolean` (true when one was used), `rescueStreak(today?: string): boolean`.
+
+- [ ] **Step 1: Write the failing test** (`src/store/freeze.test.ts`)
+
+```ts
+import { beforeEach, describe, expect, it } from 'vitest';
+import { dayBefore, missedDays } from '../services/streak';
+import { useProfileStore } from './profileStore';
+
+const profile = () => useProfileStore.getState();
+const seed = (values: Partial<ReturnType<typeof profile>>) =>
+  useProfileStore.setState({ daily_streak: 5, last_played_date: '2026-12-10', coins: 400, ...values });
+
+beforeEach(() => {
+  localStorage.clear();
+  profile().reset();
+});
+
+it('counts missed days', () => {
+  expect(missedDays('2026-12-10', '2026-12-11')).toBe(0);
+  expect(missedDays('2026-12-10', '2026-12-13')).toBe(2);
+  expect(missedDays('2026-12-10', '2026-12-01')).toBe(0);
+  expect(missedDays('', '2026-12-13')).toBe(0);
+  expect(dayBefore('2027-01-01')).toBe('2026-12-31');
+});
+
+describe('buyFreeze', () => {
+  it('takes 150 coins and holds at most 2', () => {
+    seed({});
+    expect([profile().buyFreeze(), profile().buyFreeze(), profile().buyFreeze()]).toEqual([true, true, false]);
+    expect(profile()).toMatchObject({ coins: 100, streak_freezes: 2 });
+  });
+
+  it('refuses without enough coins and spends nothing', () => {
+    seed({ coins: 149 });
+    expect(profile().buyFreeze()).toBe(false);
+    expect(profile()).toMatchObject({ coins: 149, streak_freezes: 0 });
+  });
+});
+
+describe('using freezes', () => {
+  it('covers one missed day and lets the streak continue', () => {
+    seed({ streak_freezes: 2 });
+    expect(profile().applyFreezes('2026-12-12')).toBe(true);
+    expect(profile()).toMatchObject({ streak_freezes: 1, last_played_date: '2026-12-11', daily_streak: 5 });
+    profile().recordPlay('2026-12-12');
+    expect(profile().daily_streak).toBe(6);
+  });
+
+  it('recordPlay applies them by itself', () => {
+    seed({ streak_freezes: 1 });
+    profile().recordPlay('2026-12-12');
+    expect(profile()).toMatchObject({ daily_streak: 6, streak_freezes: 0, last_played_date: '2026-12-12' });
+  });
+
+  it('keeps them when they cannot cover the whole gap', () => {
+    seed({ streak_freezes: 1 });
+    expect(profile().applyFreezes('2026-12-15')).toBe(false);
+    expect(profile().streak_freezes).toBe(1);
+  });
+
+  it('is never used twice after a clock rewind', () => {
+    seed({ streak_freezes: 2 });
+    profile().applyFreezes('2026-12-12');
+    profile().applyFreezes('2026-12-01');
+    profile().applyFreezes('2026-12-12');
+    expect(profile()).toMatchObject({ streak_freezes: 1, last_played_date: '2026-12-11' });
+  });
+
+  it('rescueStreak buys the one missing freeze, atomically', () => {
+    seed({ coins: 149 });
+    expect(profile().rescueStreak('2026-12-12')).toBe(false);
+    seed({ streak_freezes: 1 });
+    expect(profile().rescueStreak('2026-12-13')).toBe(true);
+    expect(profile()).toMatchObject({ coins: 250, streak_freezes: 0, last_played_date: '2026-12-12', daily_streak: 5 });
+    expect(profile().rescueStreak('2026-12-13')).toBe(false);
+  });
+});
+
+it('drops an impossible stored count', () => {
+  profile().loadProfile({ streak_freezes: 9 });
+  expect(profile().streak_freezes).toBe(0);
+});
+```
+
+Add to `DashboardScreen.test.tsx`:
+
+```tsx
+const daysAgo = (n: number) => todayISO(new Date(Date.now() - n * 86_400_000));
+
+it('sells a freeze while the streak is at risk', () => {
+  useProfileStore.setState({ xp: 10, daily_streak: 5, last_played_date: daysAgo(1), coins: 200 });
+  show();
+  fireEvent.click(screen.getByRole('button', { name: 'Buy freeze · 150 coins' }));
+  expect(useProfileStore.getState()).toMatchObject({ coins: 50, streak_freezes: 1 });
+  expect(screen.getByText('You have 1 of 2.')).toBeInTheDocument();
+});
+
+it('uses a held freeze instead of showing the dialog', () => {
+  useProfileStore.setState({ xp: 10, daily_streak: 5, last_played_date: daysAgo(2), streak_freezes: 1 });
+  show();
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(useProfileStore.getState().streak_freezes).toBe(0);
+});
+
+it('rescues an ended streak with a freeze', () => {
+  useProfileStore.setState({ xp: 10, daily_streak: 5, last_played_date: daysAgo(2), coins: 200 });
+  show();
+  fireEvent.click(screen.getByRole('button', { name: 'Use a freeze (150 coins)' }));
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(useProfileStore.getState()).toMatchObject({ coins: 50, daily_streak: 5 });
+});
+
+it('Escape closes the dialog without ending the streak', () => {
+  useProfileStore.setState({ xp: 10, daily_streak: 5, last_played_date: daysAgo(2) });
+  show();
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(useProfileStore.getState().daily_streak).toBe(5);
+});
+```
+
+- [ ] **Step 2: Run** `npx vitest run src/store/freeze.test.ts src/screens/DashboardScreen.test.tsx` — expected FAIL.
+
+- [ ] **Step 3: Implement**
+
+`src/config.ts`: add `STREAK_FREEZE_PRICE: 150, STREAK_FREEZE_MAX: 2,`.
+
+Append to `src/services/streak.ts`:
+
+```ts
+/** Whole days with no play between the last one and today. 0 for bad dates or a rewound clock. */
+export function missedDays(lastPlayed: string, today: string): number {
+  if (!isRealDate(lastPlayed) || !isRealDate(today)) return 0;
+  return Math.max(0, dayNumber(today) - dayNumber(lastPlayed) - 1);
+}
+
+export function dayBefore(iso: string): string {
+  return new Date((dayNumber(iso) - 1) * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** Spends freezes only when they cover every missed day. */
+export function coverMissedDays(streak: number, lastPlayed: string, freezes: number, today: string) {
+  const missed = missedDays(lastPlayed, today);
+  if (streak <= 0 || missed === 0 || missed > freezes) return { lastPlayed, freezes };
+  return { lastPlayed: dayBefore(today), freezes: freezes - missed };
+}
+```
+
+`src/store/profileStore.ts`:
+- `Profile`: `streak_freezes: number;`; `createInitialProfile`: `streak_freezes: 0,`.
+- In `mergeProfile`'s scalar filter, before the `typeof base === 'number'` line:
+  `if (k === 'streak_freezes') return isNonNegInt(v) && v <= Config.STREAK_FREEZE_MAX;`
+- `ProfileActions`: `buyFreeze(): boolean; applyFreezes(today?: string): boolean; rescueStreak(today?: string): boolean;`
+- Replace `recordPlay` and add:
+
+```ts
+recordPlay: (today = todayISO()) =>
+  set((s) => {
+    const c = coverMissedDays(s.daily_streak, s.last_played_date, s.streak_freezes, today);
+    const daily_streak = nextStreak(s.daily_streak, c.lastPlayed, today);
+    return {
+      daily_streak,
+      streak_freezes: c.freezes,
+      best_streak: Math.max(s.best_streak, daily_streak),
+      // Keep the later date so a clock rewind cannot lower it and farm the streak.
+      last_played_date: laterDate(c.lastPlayed, today),
+    };
+  }),
+
+buyFreeze: () => {
+  syncFromStorage();
+  let ok = false;
+  set((s) => {
+    if (s.streak_freezes >= Config.STREAK_FREEZE_MAX || s.coins < Config.STREAK_FREEZE_PRICE) return {};
+    ok = true;
+    return { coins: s.coins - Config.STREAK_FREEZE_PRICE, streak_freezes: s.streak_freezes + 1 };
+  });
+  return ok;
+},
+
+applyFreezes: (today = todayISO()) => {
+  syncFromStorage();
+  let used = false;
+  set((s) => {
+    const c = coverMissedDays(s.daily_streak, s.last_played_date, s.streak_freezes, today);
+    if (c.freezes === s.streak_freezes) return {};
+    used = true;
+    return { last_played_date: c.lastPlayed, streak_freezes: c.freezes };
+  });
+  return used;
+},
+
+rescueStreak: (today = todayISO()) => {
+  syncFromStorage();
+  let ok = false;
+  set((s) => {
+    const short = missedDays(s.last_played_date, today) - s.streak_freezes;
+    if (s.daily_streak <= 0 || short !== 1 || s.coins < Config.STREAK_FREEZE_PRICE) return {};
+    ok = true;
+    return { coins: s.coins - Config.STREAK_FREEZE_PRICE, streak_freezes: 0, last_played_date: dayBefore(today) };
+  });
+  return ok;
+},
+```
+
+`src/screens/DashboardScreen.tsx`:
+- Imports: `useLayoutEffect`, `Config`, `useAnnounce`, `missedDays`.
+- After `const [switching, setSwitching] = useState(false);`:
+
+```tsx
+const announce = useAnnounce();
+const [dismissed, setDismissed] = useState(false);
+const [problem, setProblem] = useState('');
+// Before paint, so the "Streak ended" dialog never flashes when a held freeze covers the gap.
+useLayoutEffect(() => {
+  if (useProfileStore.getState().applyFreezes()) announce('Streak freeze used');
+}, [announce]);
+const canRescue = missedDays(p.last_played_date, todayISO()) - p.streak_freezes === 1;
+const short = () => setProblem(`You need ${Config.STREAK_FREEZE_PRICE} coins. You have ${useProfileStore.getState().coins}.`);
+```
+
+- Directly after the chips `<div>`:
+
+```tsx
+{status === 'at-risk' && (
+  <Card className="flex flex-col gap-2">
+    <h2 className="text-lg font-extrabold">Streak freeze</h2>
+    <p className="text-base text-muted">
+      {`Protect your ${p.daily_streak}-day streak for ${Config.STREAK_FREEZE_PRICE} coins. A freeze covers one missed day.`}
+    </p>
+    <p className="text-sm font-bold text-muted">{`You have ${p.streak_freezes} of ${Config.STREAK_FREEZE_MAX}.`}</p>
+    {p.streak_freezes < Config.STREAK_FREEZE_MAX && (
+      <Button variant="secondary" onClick={() => (p.buyFreeze() ? (setProblem(''), announce('Freeze bought')) : short())}>
+        {`Buy freeze · ${Config.STREAK_FREEZE_PRICE} coins`}
+      </Button>
+    )}
+    {problem && (
+      <p role="alert" className="text-base font-bold text-danger-text">
+        {problem}
+      </p>
+    )}
+  </Card>
+)}
+```
+
+- Replace the "Your streak ended" modal (Esc now only closes it, so a paid rescue is not thrown away by accident):
+
+```tsx
+<Modal
+  open={status === 'broken' && !dismissed}
+  title="Your streak ended"
+  description="Start a new one today!"
+  onSafeAction={() => setDismissed(true)}
+>
+  <Mascot pose="sad" decorative size={96} className="self-center" />
+  <Button onClick={p.endStreak}>Start a new streak</Button>
+  {canRescue && (
+    <Button variant="secondary" onClick={() => (p.rescueStreak() ? announce('Streak saved') : short())}>
+      {`Use a freeze (${Config.STREAK_FREEZE_PRICE} coins)`}
+    </Button>
+  )}
+  {canRescue && problem && (
+    <p role="alert" className="text-base font-bold text-danger-text">
+      {problem}
+    </p>
+  )}
+</Modal>
+```
+
+- [ ] **Step 4: Run** `npx vitest run` — expected PASS.
+
+**Checkpoint (owner commits):** `feat(web): streak freeze` — `web/src/config.ts`, `web/src/services/streak.ts`, `web/src/store/profileStore.ts`, `web/src/store/freeze.test.ts`, `web/src/screens/DashboardScreen.tsx`, `web/src/screens/DashboardScreen.test.tsx`
+
+---
+
 ### Task 7: Collection picker
 
 Check frames `23:292`, `45:999`.
@@ -1361,6 +1659,310 @@ Note: the DOM order is name, stats, cards; `lg:order-first` only moves the stats
 - [ ] **Step 4: Run** `npx vitest run` — expected PASS.
 
 **Checkpoint (owner commits):** `feat(web): profile screen` — the files listed above.
+
+---
+
+### Task 8a: Settings rows "How to play" and "About skill level"
+
+Check frame `42:807`.
+
+**Files:**
+- Create: `src/components/HelpDialog.tsx`, `src/components/SettingsRow.tsx`
+- Modify: `src/app/Shell.tsx`, `src/screens/SettingsScreen.tsx`
+- Test: `src/screens/SettingsScreen.test.tsx`
+
+**Interfaces:**
+- Produces: `<HelpDialog open onClose returnFocusRef? />`; `<SettingsRow label note? onClick ref? />`.
+
+- [ ] **Step 1: Write the failing test**
+
+```tsx
+import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, expect, it } from 'vitest';
+import { useProfileStore } from '../store/profileStore';
+import { MemoryRouter } from '../test-router';
+import SettingsScreen from './SettingsScreen';
+
+const show = () =>
+  render(
+    <MemoryRouter>
+      <SettingsScreen />
+    </MemoryRouter>,
+  );
+const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
+
+beforeEach(() => {
+  localStorage.clear();
+  useProfileStore.getState().reset();
+  useProfileStore.setState({ hasOnboarded: true, username: 'Ada' });
+});
+
+it('opens How to play and closes it', () => {
+  show();
+  click('How to play');
+  expect(screen.getByRole('dialog', { name: 'How to play' })).toBeInTheDocument();
+  click('Got it');
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+it('explains Skill level and lists the ranks', () => {
+  show();
+  click(/^About skill level/);
+  const dialog = screen.getByRole('dialog', { name: 'About skill level' });
+  expect(dialog).toHaveTextContent('Grandmaster: 1800 to 2000');
+  expect(dialog).not.toHaveTextContent('SSR');
+});
+```
+
+- [ ] **Step 2: Run** `npx vitest run src/screens/SettingsScreen.test.tsx` — expected FAIL.
+
+- [ ] **Step 3: Implement**
+
+`src/components/HelpDialog.tsx` (the dialog moved out of `Shell.tsx`, same copy):
+
+```tsx
+import type { RefObject } from 'react';
+import Button from './ui/Button';
+import Modal from './ui/Modal';
+
+export default function HelpDialog({
+  open,
+  onClose,
+  returnFocusRef,
+}: {
+  open: boolean;
+  onClose(): void;
+  returnFocusRef?: RefObject<HTMLElement | null>;
+}) {
+  return (
+    <Modal
+      open={open}
+      title="How to play"
+      description="Listen to the word, then spell it with the on-screen keys. Replay the sound any time."
+      onSafeAction={onClose}
+      returnFocusRef={returnFocusRef}
+    >
+      <ul className="list-disc space-y-1 pl-5 text-base">
+        <li>A hint costs coins.</li>
+        <li>Wrong answers pay no XP or coins.</li>
+        <li>Energy refills over time.</li>
+        <li>Your Skill level grows as you play.</li>
+      </ul>
+      <Button onClick={onClose}>Got it</Button>
+    </Modal>
+  );
+}
+```
+
+In `Shell.tsx` replace the whole `<Modal ...>...</Modal>` with `<HelpDialog open={helpOpen} onClose={close} returnFocusRef={helpRef} />` and drop the unused `Modal` and `Button` imports.
+
+`src/components/SettingsRow.tsx`:
+
+```tsx
+import type { Ref } from 'react';
+
+export default function SettingsRow({
+  label,
+  note,
+  onClick,
+  ref,
+}: {
+  label: string;
+  note?: string;
+  onClick(): void;
+  ref?: Ref<HTMLButtonElement>;
+}) {
+  return (
+    <button
+      ref={ref}
+      type="button"
+      onClick={onClick}
+      className="flex min-h-14 w-full items-center justify-between gap-3 rounded-lg border border-border bg-surface p-4 text-left"
+    >
+      <span>
+        <span className="block text-base font-bold">{label}</span>
+        {note && <span className="block text-sm text-muted">{note}</span>}
+      </span>
+      <span aria-hidden="true" className="text-2xl text-muted">›</span>
+    </button>
+  );
+}
+```
+
+`src/screens/SettingsScreen.tsx`:
+
+```tsx
+import { useState } from 'react';
+import HelpDialog from '../components/HelpDialog';
+import PlaySettings from '../components/PlaySettings';
+import SettingsRow from '../components/SettingsRow';
+import Button from '../components/ui/Button';
+import Modal from '../components/ui/Modal';
+import { Config } from '../config';
+
+const SKILL_NOTE = 'Your skill level goes up when you spell harder words.';
+
+export default function SettingsScreen() {
+  const [open, setOpen] = useState<'help' | 'skill' | null>(null);
+  const close = () => setOpen(null);
+  return (
+    <section className="mx-auto flex max-w-xl flex-col gap-3 py-4">
+      <h1 className="min-h-11 pr-16 text-3xl font-extrabold">Settings</h1>
+      <PlaySettings />
+      <SettingsRow label="How to play" onClick={() => setOpen('help')} />
+      <SettingsRow label="About skill level" note={SKILL_NOTE} onClick={() => setOpen('skill')} />
+      <HelpDialog open={open === 'help'} onClose={close} />
+      <Modal open={open === 'skill'} title="About skill level" description={SKILL_NOTE} onSafeAction={close}>
+        <p className="text-base">It runs from {Config.SSR_MIN} to {Config.SSR_MAX}. Each band is a rank:</p>
+        <ul className="list-disc pl-5 text-base">
+          {Config.RANKS.map((rank, i) => (
+            <li key={rank.name}>
+              {`${rank.name}: ${rank.minSkill} to ${Config.RANKS[i + 1] ? Config.RANKS[i + 1].minSkill - 1 : Config.SSR_MAX}`}
+            </li>
+          ))}
+        </ul>
+        <Button onClick={close}>Got it</Button>
+      </Modal>
+    </section>
+  );
+}
+```
+
+- [ ] **Step 4: Run** `npx vitest run` — expected PASS (the Shell Help tests still hold).
+
+**Checkpoint (owner commits):** `feat(web): How to play and About skill level in Settings` — `web/src/components/HelpDialog.tsx`, `web/src/components/SettingsRow.tsx`, `web/src/app/Shell.tsx`, `web/src/screens/SettingsScreen.tsx`, `web/src/screens/SettingsScreen.test.tsx`
+
+---
+
+### Task 8b: Change username
+
+Check frames `58:1470` (row, first in the Settings list) and `42:807`.
+
+**Rules:** the name passes `usernameError` and is not used by another saved player on this device (case ignored). The player keeps all progress. Their old saved entry is removed, so the list never shows both names. Free, no limit. Past certificates show the new name.
+
+**Files:**
+- Modify: `src/services/players.ts`, `src/store/profileStore.ts`, `src/screens/SettingsScreen.tsx`
+- Test: `src/services/players.test.ts`, `src/screens/SettingsScreen.test.tsx`
+
+**Interfaces:**
+- Consumes: `usernameError`, `isNameTaken`, `listPlayers`, `switchPlayer`, `newPlayer` (Task 5), `UsernameInput`, `SettingsRow` (Task 8a).
+- Produces: action `renameUser(name: string): void`; `renamePlayer(name: string): string` (empty string on success, otherwise the message to show).
+
+- [ ] **Step 1: Write the failing tests.** Add to `players.test.ts` (and `renamePlayer` to its import):
+
+```ts
+it('renames the current player without leaving the old entry behind', () => {
+  useProfileStore.setState({ xp: 700 });
+  newPlayer();
+  profile().completeOnboarding('Bola', 1000);
+  switchPlayer('Ada'); // Ada now has a stored copy and is current
+  expect(renamePlayer(' Adaeze ')).toBe('');
+  expect(profile()).toMatchObject({ username: 'Adaeze', xp: 700 });
+  expect(listPlayers()).toEqual(['Bola']);
+  expect(localStorage.getItem('sabispell:players')).not.toContain('"Ada"');
+});
+
+it('refuses an invalid name or one another player has', () => {
+  newPlayer();
+  profile().completeOnboarding('Bola', 1000);
+  expect(renamePlayer('ADA')).toBe('That name is already on this device.');
+  expect(renamePlayer('a')).toBe('Use 2 to 20 characters.');
+  expect(profile().username).toBe('Bola');
+  expect(renamePlayer('bola')).toBe(''); // only the capital letter changes
+});
+```
+
+Add to `SettingsScreen.test.tsx`:
+
+```tsx
+it('changes the username', () => {
+  show();
+  click('Change username');
+  const field = screen.getByLabelText('New username');
+  fireEvent.change(field, { target: { value: 'a' } });
+  click('Save');
+  expect(screen.getByRole('alert')).toHaveTextContent('Use 2 to 20 characters.');
+  fireEvent.change(field, { target: { value: 'Adaeze' } });
+  click('Save');
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(useProfileStore.getState().username).toBe('Adaeze');
+});
+```
+
+- [ ] **Step 2: Run** `npx vitest run src/services/players.test.ts src/screens/SettingsScreen.test.tsx` — expected FAIL.
+
+- [ ] **Step 3: Implement**
+
+`profileStore.ts`: add `renameUser(name: string): void;` to `ProfileActions` and `renameUser: (name) => set({ username: name }),`. It must be an action: a direct `useProfileStore.setState` skips the other-tab reload.
+
+Append to `src/services/players.ts` (import `usernameError` from `./username`):
+
+```ts
+/** Empty string means renamed; otherwise the reason it was not. */
+export function renamePlayer(next: string): string {
+  const name = next.trim().normalize('NFC');
+  const problem = usernameError(name) || (isNameTaken(name) ? 'That name is already on this device.' : '');
+  if (problem) return problem;
+  const old = useProfileStore.getState().username;
+  // The current player may have a stored copy from an earlier switch: drop it, or the old name stays listed.
+  const others = Object.fromEntries(Object.entries(read()).filter(([key]) => !same(key, old)));
+  try {
+    localStorage.setItem(Config.STORAGE_KEYS.PLAYERS, JSON.stringify(others));
+  } catch {
+    return 'Could not save on this device.';
+  }
+  useProfileStore.getState().renameUser(name);
+  return '';
+}
+```
+
+`SettingsScreen.tsx`: add `'name'` to the `open` union, import `UsernameInput`, `renamePlayer` and `useProfileStore`, then:
+
+```tsx
+const username = useProfileStore((s) => s.username);
+const [name, setName] = useState('');
+const [error, setError] = useState('');
+const editName = () => {
+  setName(username);
+  setError('');
+  setOpen('name');
+};
+const save = (e: FormEvent) => {
+  e.preventDefault();
+  const problem = renamePlayer(name);
+  setError(problem);
+  if (!problem) close();
+};
+```
+
+As the first row, above `<PlaySettings />`: `<SettingsRow label="Change username" onClick={editName} />`, and with the other dialogs:
+
+```tsx
+<Modal open={open === 'name'} title="Change username" onSafeAction={close}>
+  <form onSubmit={save} noValidate className="flex flex-col gap-3">
+    <UsernameInput
+      label="New username"
+      value={name}
+      onChange={(value) => {
+        setName(value);
+        setError('');
+      }}
+      error={error || undefined}
+    />
+    <Button type="submit">Save</Button>
+    <Button variant="secondary" onClick={close}>
+      Cancel
+    </Button>
+  </form>
+</Modal>
+```
+(`FormEvent` is a type import from `react`.)
+
+Note: the Task 5 `crossTab` rule treats a changed username as a different player, so a rename in one tab also drops a half-played round in another tab. Accepted.
+
+- [ ] **Step 4: Run** `npx vitest run` — expected PASS.
+
+**Checkpoint (owner commits):** `feat(web): change username` — `web/src/services/players.ts`, `web/src/services/players.test.ts`, `web/src/store/profileStore.ts`, `web/src/screens/SettingsScreen.tsx`, `web/src/screens/SettingsScreen.test.tsx`
 
 ---
 
@@ -2300,7 +2902,7 @@ self.addEventListener('message', (event) => {
 ```
 The `beforeAll` in that file switches Yoruba on; the other test files run with it on hold, so both states are covered. Run `npx vitest run; npm run build` — expected all PASS, clean build.
 
-- [ ] **Step 2: Viewport matrix.** Run `npm run preview` and drive it with the Playwright or Chrome DevTools MCP. At 360x640, 375x812, 768x1024, 1280x650, 1536x730 and 1920x940, visit: dashboard (new, normal, streak at risk, streak ended dialog, offline), collections, profile, settings, exam intro, exam running, exam failed, certificate, out-of-energy dialog, result. Seed state by writing `localStorage['sabispell:profile']`. At each, record:
+- [ ] **Step 2: Viewport matrix.** Run `npm run preview` and drive it with the Playwright or Chrome DevTools MCP. At 360x640, 375x812, 768x1024, 1280x650, 1536x730 and 1920x940, visit: dashboard (new, normal, streak at risk, streak ended dialog, offline), collections, profile, settings, exam intro, exam running, exam failed, certificate, out-of-energy dialog, result. Seed state by writing `localStorage['sabispell:profile']`. Also open: the streak freeze card, and the Change username, How to play and About skill level dialogs. At each, record:
   - no horizontal scroll (`document.documentElement.scrollWidth <= innerWidth`);
   - floating Help/Settings do not overlap any text, with a 20-character username;
   - the last control is reachable and not hidden behind the bottom nav;
@@ -2319,7 +2921,7 @@ The `beforeAll` in that file switches Yoruba on; the other test files run with i
 
 ### Task 14: Remove the legacy Expo app — **destructive, needs the owner's confirmation**
 
-Do not start until Tasks 1-13 are committed and the owner has said "remove it" after reading the list below.
+Do not start until Tasks 1-13 (including 6a, 8a and 8b) are committed and the owner has said "remove it" after reading the list below.
 
 **Owner must confirm first:**
 1. The Vercel project's Root Directory is `web` (otherwise deleting the root `vercel.json` and `package.json` breaks the deploy).
@@ -2352,5 +2954,5 @@ Do not start until Tasks 1-13 are committed and the owner has said "remove it" a
 ## Self-Review Notes
 
 - Addendum section 5 states: loading skeleton (11), audio failed (1c-B), offline banner (4), streak at risk and broken (6), empty new-user dashboard (6), username errors (1c-B, "taken" on this device in 5), insufficient coins (1c-B), exam in progress/failed/passed (9, 10), title promotion (1c-B result, 10), load error (11).
-- Not covered on purpose: streak freeze, paywall, server items, Settings rows in choice 12.
+- Streak freeze is Task 6a, the Settings rows Tasks 8a and 8b. Not covered on purpose: Pro weekly freeze, paywall, server items.
 - Nothing in this plan has been run. Figma screenshots were read for dashboard, collections, profile, settings, graduation, certificate, out of energy and the states; the username error and title promotion frames were not opened.
