@@ -1,4 +1,7 @@
 export const Config = {
+  // Yoruba waits for a native speaker to record the words. Set to false to switch it back on.
+  YORUBA_ON_HOLD: true as boolean,
+
   SSR_MIN: 100,
   SSR_MAX: 2000,
   SSR_START: 1100,

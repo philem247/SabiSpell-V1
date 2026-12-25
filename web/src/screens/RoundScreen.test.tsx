@@ -1,7 +1,9 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import AppRoutes from '../app/AppRoutes';
+import { Config } from '../config';
+import { COLLECTIONS } from '../data/collections';
 import { useLiveStore } from '../hooks/useAnnounce';
 import { splitLetters } from '../services/letters';
 import { useGameStore } from '../store/gameStore';
@@ -28,6 +30,10 @@ const spellRight = () => {
   spell(game().currentWord!.text);
   click('Check answer');
 };
+
+// Yoruba is on hold (Config.YORUBA_ON_HOLD); switch it on to keep this covered.
+beforeAll(() => void (COLLECTIONS.yoruba.comingSoon = false));
+afterAll(() => void (COLLECTIONS.yoruba.comingSoon = Config.YORUBA_ON_HOLD));
 
 beforeEach(() => {
   localStorage.clear();

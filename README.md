@@ -2,6 +2,8 @@
 
 SabiSpell is a gamified, adaptive spelling Progressive Web App for anyone who wants to spell and learn words better. It levels every player by skill rather than by school class, and adds cultural word collections such as Yoruba.
 
+**Yoruba is on hold** in the web app: the synthesised pronunciations are not good enough, so it returns once a native speaker has recorded the words (`YORUBA_ON_HOLD` in `web/src/config.ts`).
+
 ## Status
 
 SabiSpell is moving from a hackathon MVP to a full product. The plan and roadmap are in [docs/PRODUCT.md](docs/PRODUCT.md).
@@ -12,7 +14,7 @@ SabiSpell is moving from a hackathon MVP to a full product. The plan and roadmap
 ## Features
 
 - **Adaptive engine:** an ELO-style Skill Rating (SSR) places each player and picks words near their level.
-- **Collections:** choose what to practise. Classic English vocabulary and Yoruba today, with Igbo, Hausa, exam and topic collections planned.
+- **Collections:** choose what to practise. Classic English vocabulary today, Yoruba coming soon, with Igbo, Hausa, exam and topic collections planned.
 - **Progression:** XP titles from Recruit to VC's List, coins, energy, daily streaks and graduation certificates.
 - **Arena (planned):** play SabiBot, scaled to your skill, or a real player.
 - **SabiSpell Pro (planned):** a subscription for unlimited energy and all collections.

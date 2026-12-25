@@ -2,6 +2,7 @@ import { clientsClaim } from 'workbox-core';
 import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching';
 import { NavigationRoute, registerRoute } from 'workbox-routing';
 import { createPartialResponse } from 'workbox-range-requests';
+import { Config } from './config';
 
 // Shell and fonts are precached (all or nothing). Audio lives in its own cache, filled after
 // install, so one failed clip never fails the install; it is retried on the next page load.
@@ -9,7 +10,11 @@ const AUDIO = 'audio';
 const manifest = self.__WB_MANIFEST;
 const isAudio = (entry) => entry.url.startsWith('audio/');
 // pathname -> cache key; the revision (content hash) in the key refreshes changed clips
-const clips = new Map(manifest.filter(isAudio).map((e) => [`/${e.url}`, `/${e.url}?v=${e.revision}`]));
+// Held Yoruba clips are not downloaded.
+const isHeld = (entry) => Config.YORUBA_ON_HOLD && entry.url.startsWith('audio/words/yw_');
+const clips = new Map(
+  manifest.filter((e) => isAudio(e) && !isHeld(e)).map((e) => [`/${e.url}`, `/${e.url}?v=${e.revision}`]),
+);
 
 self.skipWaiting();
 clientsClaim();

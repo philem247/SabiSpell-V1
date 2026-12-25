@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Config } from '../config';
+import { COLLECTIONS } from '../data/collections';
 import { usernameError } from '../services/username';
 import { useProfileStore } from '../store/profileStore';
 import OnboardingScreen from './OnboardingScreen';
@@ -47,10 +48,17 @@ describe('OnboardingScreen', () => {
 
   it('shows the subtitle, placeholder, decorative mascot and what comes next', () => {
     const { container } = renderScreen();
-    expect(screen.getByText('Master English and Yoruba spelling, one word at a time.')).toBeInTheDocument();
+    expect(screen.getByText('Master English spelling, one word at a time.')).toBeInTheDocument();
     expect(screen.getByLabelText('Your username')).toHaveAttribute('placeholder', 'Pick a username');
     expect(screen.getByText(`Next: ${Config.PLACEMENT_WORDS} words to find your Skill level.`)).toBeInTheDocument();
     expect(container.querySelector('img')).toHaveAttribute('alt', '');
+  });
+
+  it('mentions Yoruba again once it is off hold', () => {
+    COLLECTIONS.yoruba.comingSoon = false;
+    renderScreen();
+    expect(screen.getByText('Master English and Yoruba spelling, one word at a time.')).toBeInTheDocument();
+    COLLECTIONS.yoruba.comingSoon = Config.YORUBA_ON_HOLD;
   });
 
   it('keeps Start disabled while empty', async () => {

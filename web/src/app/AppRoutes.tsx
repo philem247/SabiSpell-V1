@@ -19,7 +19,10 @@ function HomeRedirect() {
 function PlayScreen() {
   const { collectionId = '' } = useParams();
   const [search] = useSearchParams();
-  if (!Object.hasOwn(COLLECTIONS, collectionId)) return <Navigate to="/collections" replace />;
+  // The only way into a round, so a held collection cannot be played or charged for.
+  if (!Object.hasOwn(COLLECTIONS, collectionId) || COLLECTIONS[collectionId as CollectionId].comingSoon) {
+    return <Navigate to="/collections" replace />;
+  }
   const practice = search.get('practise') === '1';
   return (
     <RoundScreen
@@ -37,12 +40,19 @@ function CollectionLinks() {
       <ul className="mt-3 flex flex-col gap-2">
         {Object.values(COLLECTIONS).map((c) => (
           <li key={c.id}>
-            <Link
-              to={`/play/${c.id}`}
-              className="inline-flex min-h-11 items-center text-lg font-bold text-brand-700 underline underline-offset-4"
-            >
-              Play {c.name}
-            </Link>
+            {c.comingSoon ? (
+              <>
+                <p className="text-lg font-bold text-muted">{`${c.name}: coming soon`}</p>
+                <p className="text-base text-muted">We are recording native pronunciations.</p>
+              </>
+            ) : (
+              <Link
+                to={`/play/${c.id}`}
+                className="inline-flex min-h-11 items-center text-lg font-bold text-brand-700 underline underline-offset-4"
+              >
+                Play {c.name}
+              </Link>
+            )}
           </li>
         ))}
       </ul>

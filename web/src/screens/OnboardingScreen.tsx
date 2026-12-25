@@ -5,6 +5,7 @@ import StickyActions from '../components/StickyActions';
 import Button from '../components/ui/Button';
 import UsernameInput from '../components/ui/UsernameInput';
 import { Config } from '../config';
+import { COLLECTIONS } from '../data/collections';
 import { usernameError } from '../services/username';
 import { useProfileStore } from '../store/profileStore';
 
@@ -33,7 +34,7 @@ export default function OnboardingScreen() {
         <h1 className="text-4xl leading-tight font-extrabold">
           <span className="block">Spell better.</span> <span className="block">Level up.</span>
         </h1>
-        <p className="text-lg leading-snug text-muted">Master English and Yoruba spelling, one word at a time.</p>
+        <p className="text-lg leading-snug text-muted">{`Master English${COLLECTIONS.yoruba.comingSoon ? '' : ' and Yoruba'} spelling, one word at a time.`}</p>
       </div>
       {/* The field sits in the sticky block too, so the button can never cover it. */}
       <StickyActions>

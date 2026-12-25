@@ -1,6 +1,8 @@
 import axe from 'axe-core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { Config } from '../config';
+import { COLLECTIONS } from '../data/collections';
 import { useGameStore } from '../store/gameStore';
 import { useProfileStore } from '../store/profileStore';
 import { useSettingsStore } from '../store/settingsStore';
@@ -19,6 +21,10 @@ async function expectNoViolations() {
   const { violations } = await axe.run(document.body, { rules: { 'color-contrast': { enabled: false } } });
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(' | ')}`)).toEqual([]);
 }
+
+// Yoruba is on hold (Config.YORUBA_ON_HOLD); switch it on to keep this covered.
+beforeAll(() => void (COLLECTIONS.yoruba.comingSoon = false));
+afterAll(() => void (COLLECTIONS.yoruba.comingSoon = Config.YORUBA_ON_HOLD));
 
 beforeEach(() => {
   localStorage.clear();

@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
+import { Config } from '../config';
+import { COLLECTIONS } from '../data/collections';
 import { splitLetters } from '../services/letters';
 import { useGameStore } from '../store/gameStore';
 import { useProfileStore } from '../store/profileStore';
@@ -18,6 +20,10 @@ function pressLetter(letter: string) {
   if (parts.includes('\u0300')) tap('grave');
   if (parts.includes('\u0301')) tap('acute');
 }
+
+// Yoruba is on hold (Config.YORUBA_ON_HOLD); switch it on to keep this covered.
+beforeAll(() => void (COLLECTIONS.yoruba.comingSoon = false));
+afterAll(() => void (COLLECTIONS.yoruba.comingSoon = Config.YORUBA_ON_HOLD));
 
 beforeEach(() => {
   localStorage.clear();

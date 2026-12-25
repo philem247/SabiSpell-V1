@@ -17,6 +17,7 @@ export interface Collection {
   startSSR: number;
   kFactor: number;
   energyCost: number;
+  comingSoon?: boolean;
   words: Word[];
 }
 
@@ -41,6 +42,7 @@ export const COLLECTIONS: Record<CollectionId, Collection> = {
     startSSR: 100,
     kFactor: 32,
     energyCost: 2,
+    comingSoon: Config.YORUBA_ON_HOLD,
     words: toWords(yoruba.words, 'yoruba'),
   },
 };
